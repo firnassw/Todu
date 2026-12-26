@@ -1,8 +1,9 @@
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { JalanLatar, Muncul, Pengingat, TugasNotifikasi, Tunda } from '../aturan/pengingat';
+import type { IsiWidget } from '../aturan/widget';
 
-/** Tombol "Selesai" yang ditekan di notifikasi, dan belum diterapkan ke data. */
+/** Tombol "Selesai" di notifikasi atau centang di widget, yang belum diterapkan ke data. */
 export type AksiHp = TugasNotifikasi & { waktu: number };
 /** Tulisan dari menu Bagikan. dari: nama paket app asalnya, kalau Android memberitahukannya. */
 export type Titipan = { teks: string; dari: string };
@@ -17,6 +18,8 @@ type PluginTodu = {
   bukaBaterai(): Promise<void>;
   bukaMulaiOtomatis(): Promise<void>;
   jadwalkan(o: { daftar: Pengingat[] }): Promise<void>;
+  /** isi: IsiWidget dalam JSON. */
+  widget(o: { isi: string }): Promise<void>;
   percobaan(): Promise<void>;
   catatan(): Promise<CatatanHp>;
   /** Menghapus catatan tombol sampai waktu itu, setelah diterapkan. */
@@ -37,7 +40,7 @@ function buatTiruan(): PluginTodu {
   const k: KeadaanHp = { notifikasi: false, baterai: false, alarm: true, xiaomi: true }, kosong = async () => {};
   return {
     keadaan: async () => ({ ...k }), mintaNotifikasi: async () => { k.notifikasi = true; return { ...k }; }, bukaBaterai: async () => { k.baterai = true; },
-    bukaMulaiOtomatis: kosong, jadwalkan: async o => { Object.assign(globalThis, { pengingatTiruan: o.daftar }); }, percobaan: kosong, catatan: async () => ({ muncul: [], sinkron: [], tunda: [], aksi: [], ...(globalThis as { catatanTiruan?: Partial<CatatanHp> }).catatanTiruan }), simpanBerkas: kosong, papanKlip: async () => ({ teks: '', html: '' }),
+    bukaMulaiOtomatis: kosong, jadwalkan: async o => { Object.assign(globalThis, { pengingatTiruan: o.daftar }); }, widget: async o => { Object.assign(globalThis, { widgetTiruan: JSON.parse(o.isi) }); }, percobaan: kosong, catatan: async () => ({ muncul: [], sinkron: [], tunda: [], aksi: [], ...(globalThis as { catatanTiruan?: Partial<CatatanHp> }).catatanTiruan }), simpanBerkas: kosong, papanKlip: async () => ({ teks: '', html: '' }),
     aksiBeres: async o => { Object.assign(globalThis, { aksiBeresTiruan: o.sampai, catatanTiruan: {} }); },
     titipan: async () => { const g = globalThis as { titipanTiruan?: Titipan }, t = g.titipanTiruan; delete g.titipanTiruan; return t ?? { teks: '', dari: '' }; },
     addListener: async (kejadian, dipanggil) => { addEventListener(`${kejadian}-tiruan`, dipanggil); return { remove: async () => removeEventListener(`${kejadian}-tiruan`, dipanggil) }; },
@@ -58,6 +61,14 @@ export async function jadwalkan(daftar: Pengingat[]) {
   if (!diHp || isi === terakhir) return;
   await hp.jadwalkan({ daftar });
   terakhir = isi;
+}
+
+let widgetTerakhir = '';
+export async function perbaruiWidget(isi: IsiWidget) {
+  const teks = JSON.stringify(isi);
+  if (!diHp || teks === widgetTerakhir) return;
+  await hp.widget({ isi: teks });
+  widgetTerakhir = teks;
 }
 
 /** Dipanggil saat app dibuka lagi, dan saat Android mengabari kejadiannya selagi app terlihat. */

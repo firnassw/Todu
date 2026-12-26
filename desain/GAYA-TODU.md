@@ -374,6 +374,9 @@ Arahnya "Kerjakan dulu", sama seperti bagian atas layar Hari ini. Versi sebelumn
 - **Setelah dicentang**, tombolnya hijau dan judulnya redup beberapa detik. Menekannya lagi membatalkan. Setelah itu tugas berikutnya naik menjadi judul.
 - **Kosong:** batu tersenyum, "Tidak ada deadline 7 hari ke depan", dan tombol Tambah tugas.
 - Menekan batu di pil mencentang tugasnya, menekan bagian lain membuka app.
+- Tombol centang, batu di pil, dan karakternya memakai aset 3D yang sama dengan di app.
+- Satu tugas saja: pilnya diganti tombol Tambah tugas. Belum masuk akun: "Masuk dulu untuk melihat tugasmu" dan tombol Buka Todu.
+- Tugas yang deadline-nya bukan hari ini memakai tanda putih berikon kalender.
 - Pemandangannya gambar tetap dari `aset-todu/latar-widget.jpg`, tanpa kaca buram, karena widget Android tidak bisa memburamkan latar.
 
 ## Notifikasi

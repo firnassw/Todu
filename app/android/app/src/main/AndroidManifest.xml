@@ -41,6 +41,14 @@
 
         <receiver android:name=".PenerimaAlarm" android:exported="false" />
         <receiver android:name=".PenerimaTombol" android:exported="false" />
+        <receiver android:name=".PenerimaWidget" android:exported="false" />
+
+        <receiver android:name=".WidgetTodu" android:exported="false" android:label="@string/widget_nama">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
 
         <!-- Android melupakan semua alarm setelah HP dinyalakan ulang, jadi dipasang lagi di sini. -->
         <receiver android:name=".PenerimaSistem" android:exported="false">

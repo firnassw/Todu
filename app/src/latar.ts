@@ -1,4 +1,5 @@
 import { susunPengingat } from './aturan/pengingat';
+import { susunWidget, WIDGET_KELUAR } from './aturan/widget';
 import { terapkanAksi } from './data/aksi';
 import { bacaSesi } from './data/akun';
 import { bacaSemua, DbTodu } from './data/db';
@@ -9,9 +10,9 @@ import { simpanCatatanUji } from './data/uji';
 
 /**
  * Dijalankan HP di latar belakang tanpa tampilan (lihat KerjaSinkron.kt).
- * Menerapkan tombol "Selesai" dari notifikasi, menyinkronkan data, lalu menghitung ulang pengingat.
+ * Menerapkan tombol "Selesai" dari notifikasi, menyinkronkan data, lalu menghitung ulang pengingat dan isi widget.
  */
-declare const ToduLatar: { catatan(): string; aksiBeres(sampai: string): void; jadwalkan(daftar: string): void; selesai(hasil: string): void };
+declare const ToduLatar: { catatan(): string; aksiBeres(sampai: string): void; widget(isi: string): void; jadwalkan(daftar: string): void; selesai(hasil: string): void };
 
 /** Halaman app yang dibekukan Android bisa masih memegang database. Kotlin lalu menutup halaman itu dan mencoba lagi. */
 const TERKUNCI = 'database terkunci';
@@ -24,7 +25,7 @@ const bisaDipakai = (db: DbTodu) => Promise.race([
 
 async function jalankan() {
   const akun = bacaSesi();
-  if (!akun || !supabase) { ToduLatar.jadwalkan('[]'); return 'belum masuk'; }
+  if (!akun || !supabase) { ToduLatar.jadwalkan('[]'); ToduLatar.widget(JSON.stringify(WIDGET_KELUAR)); return 'belum masuk'; }
   const db = new DbTodu(akun.id);
   if (!(await bisaDipakai(db))) return TERKUNCI;
   const catatan = () => JSON.parse(ToduLatar.catatan()) as CatatanHp, { aksi, ...uji } = catatan();
@@ -33,7 +34,9 @@ async function jalankan() {
   let hasil = 'ok';
   try { await sinkronkan(db, serverSupabase(akun.id)); } catch (e) { hasil = e instanceof SesiHabis ? 'sesi habis' : 'tanpa sambungan'; }
   // Tetap dihitung ulang walaupun gagal tersambung, karena harinya bisa sudah berganti.
-  ToduLatar.jadwalkan(JSON.stringify(susunPengingat(await bacaSemua(db), new Date(), catatan().tunda)));
+  const data = await bacaSemua(db), sekarang = new Date();
+  ToduLatar.jadwalkan(JSON.stringify(susunPengingat(data, sekarang, catatan().tunda)));
+  ToduLatar.widget(JSON.stringify(susunWidget(data, sekarang)));
   return hasil;
 }
 

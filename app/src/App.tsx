@@ -4,6 +4,7 @@ import { bacaTugas } from './aturan/bacaTugas';
 import { kelasHariIni, kelasTanggal, kesibukanTanggal } from './aturan/kelas';
 import { alamatTugas, kelompokDari, sisaWaktu, susunHariIni, susunItem, type Item, type Kelompok } from './aturan/tugas';
 import { susunPengingat } from './aturan/pengingat';
+import { susunWidget, WIDGET_KELUAR } from './aturan/widget';
 import { apakahMalam, keDate, keTanggal, tambahHari } from './aturan/waktu';
 import { DetailKelas } from './bagian/DetailKelas';
 import { GantiDeadline } from './bagian/GantiDeadline';
@@ -17,7 +18,7 @@ import { ambilAksi } from './data/aksi';
 import { apakahCoba, bacaSesi, keluar, KUNCI_AKUN, type Akun } from './data/akun';
 import { isiContoh } from './data/contoh';
 import { bacaSemua, DbTodu, simpanSuasana, type SemuaData } from './data/db';
-import { catatIzin, diHp, hp, jadwalkan, pasangKejadian, pasangTombolKembali, sudahIzin } from './data/hp';
+import { catatIzin, diHp, hp, jadwalkan, pasangKejadian, pasangTombolKembali, perbaruiWidget, sudahIzin } from './data/hp';
 import { bisaBatal } from './data/jadwal';
 import { sekarang as jamSekarang, useSekarang } from './data/jam';
 import { useSinkron, type StatusSinkron } from './data/pakaiSinkron';
@@ -90,7 +91,7 @@ function Luar({ catatan, berhasil }: { catatan: string; berhasil: (a: Akun) => v
   const malam = apakahMalam('otomatis', useSekarang());
   useSuasana(malam);
   // Setelah keluar, pengingat akun sebelumnya tidak boleh muncul lagi.
-  useEffect(() => { jadwalkan([]).catch(gagalJadwal); }, []);
+  useEffect(() => { jadwalkan([]).catch(gagalJadwal); perbaruiWidget(WIDGET_KELUAR).catch(gagalJadwal); }, []);
   return <><Latar malam={malam} /><Masuk catatan={catatan} berhasil={berhasil} /></>;
 }
 
@@ -157,11 +158,22 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
     }).catch(e => console.warn('Tombol notifikasi belum diterapkan.', e));
   }), [db]);
 
+  const tulis = halaman === 'hari-ini' && sisa[0] === 'tulis';
+  useEffect(() => {
+    // Tombol tambah di widget langsung membuka input cepat.
+    if (!tulis) return;
+    setMenulis(true);
+    location.replace('#/hari-ini');
+  }, [tulis]);
+
   const kini = keTanggal(sekarang);
   useEffect(() => {
     // Pengingat di HP dihitung ulang tiap ada perubahan dan tiap ganti hari.
     if (!diHp || !data) return;
-    const t = setTimeout(() => { hp.catatan().then(c => jadwalkan(susunPengingat(data, jamSekarang(), c.tunda))).catch(gagalJadwal); }, 1000);
+    const t = setTimeout(() => {
+      hp.catatan().then(c => jadwalkan(susunPengingat(data, jamSekarang(), c.tunda))).catch(gagalJadwal);
+      perbaruiWidget(susunWidget(data, jamSekarang())).catch(gagalJadwal);
+    }, 1000);
     return () => clearTimeout(t);
   }, [data, kini]);
 

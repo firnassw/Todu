@@ -12,8 +12,8 @@ export const NOTIFIKASI_AWAL: AturNotifikasi = { pagi: '06.30', malam: '19.00', 
 
 /** "siang" hanya dipakai uji 3 hari. "sinkron" tidak tampil di HP, hanya membangunkan app untuk mengambil data terbaru sebelum pengingat harian. */
 export type JenisPengingat = JenisNotifikasi | 'siang' | 'percobaan' | 'sinkron';
-/** Tugas yang ditandai selesai lewat tombol "Selesai". */
-export type TugasNotifikasi = Pick<Item, 'tugasId' | 'kemunculan'>;
+/** Yang ditandai selesai dari luar app: tugas lewat tombol "Selesai", atau tugas dan langkah projek lewat widget. */
+export type TugasNotifikasi = Pick<Item, 'tugasId' | 'kemunculan'> & { langkahId?: string | null };
 /** ke: alamat di app ("#/...") atau alamat web. Hanya untuk "buka". */
 export type Tombol = { teks: string; aksi: 'selesai' | 'nanti' | 'buka'; ke?: string };
 export type Pengingat = {

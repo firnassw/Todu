@@ -88,6 +88,7 @@ class KerjaSinkron(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) 
             object {
                 @JavascriptInterface fun catatan() = Catatan.semua(ctx).toString()
                 @JavascriptInterface fun aksiBeres(sampai: String) = Catatan.aksiBeres(ctx, sampai.toLong())
+                @JavascriptInterface fun widget(isi: String) = PapanWidget.simpan(ctx, isi)
                 @JavascriptInterface fun jadwalkan(daftar: String) = Penjadwal.ganti(ctx, daftar)
                 @JavascriptInterface fun selesai(hasil: String) { tutup(hasil.take(200)) }
             },

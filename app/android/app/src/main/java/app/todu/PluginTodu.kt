@@ -90,6 +90,12 @@ class PluginTodu : Plugin() {
         call.resolve()
     }
 
+    @PluginMethod
+    fun widget(call: PluginCall) {
+        PapanWidget.simpan(context, call.getString("isi") ?: return call.reject("Isi widget kosong"))
+        call.resolve()
+    }
+
     /** Lewat alarm yang sama dengan pengingat biasa, supaya yang dicoba benar-benar jalurnya. */
     @PluginMethod
     fun percobaan(call: PluginCall) {

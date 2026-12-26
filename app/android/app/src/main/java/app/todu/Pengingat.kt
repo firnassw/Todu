@@ -15,12 +15,13 @@ data class Tombol(val teks: String, val aksi: String, val ke: String) {
     fun keJson(): JSONObject = JSONObject().put("teks", teks).put("aksi", aksi).put("ke", ke)
 }
 
-/** Tugas yang ditandai selesai lewat tombolnya. kemunculan: tanggal minggunya, hanya untuk tugas mingguan. */
-data class TugasNotifikasi(val tugasId: String, val kemunculan: String?) {
-    fun keJson(): JSONObject = JSONObject().put("tugasId", tugasId).put("kemunculan", kemunculan ?: JSONObject.NULL)
+/** Yang ditandai selesai lewat notifikasi atau widget. kemunculan: tanggal minggunya, hanya untuk tugas mingguan. langkahId: hanya untuk langkah projek. */
+data class TugasNotifikasi(val tugasId: String, val kemunculan: String?, val langkahId: String? = null) {
+    fun keJson(): JSONObject = JSONObject().put("tugasId", tugasId).put("kemunculan", kemunculan ?: JSONObject.NULL).put("langkahId", langkahId ?: JSONObject.NULL)
 
     companion object {
-        fun dari(o: JSONObject) = TugasNotifikasi(o.getString("tugasId"), if (o.isNull("kemunculan")) null else o.getString("kemunculan"))
+        private fun ada(o: JSONObject, nama: String) = if (o.isNull(nama)) null else o.getString(nama)
+        fun dari(o: JSONObject) = TugasNotifikasi(o.getString("tugasId"), ada(o, "kemunculan"), ada(o, "langkahId"))
     }
 }
 
@@ -146,6 +147,7 @@ class PenerimaTombol : BroadcastReceiver() {
 class PenerimaSistem : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Penjadwal.pasangLagi(ctx)
+        PapanWidget.gambarUlang(ctx)
         // Jam pengingat mengikuti jam setempat, jadi perlu dihitung ulang kalau zona waktunya berubah.
         if (intent.action == Intent.ACTION_TIMEZONE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED) KerjaSinkron.sekarang(ctx)
     }
