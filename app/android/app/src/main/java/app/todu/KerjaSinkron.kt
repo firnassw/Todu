@@ -40,10 +40,17 @@ class KerjaSinkron(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) 
         // App yang sedang terlihat sudah menyinkronkan sendiri tiap 30 detik.
         if (MainActivity.terlihat) return Result.success()
         val mulai = System.currentTimeMillis()
-        val hasil = withContext(Dispatchers.Main) { withTimeoutOrNull(PALING_LAMA) { jalankan() } } ?: "kelamaan"
+        var hasil = coba()
+        // Halaman app yang dibekukan Android masih memegang database, jadi ditutup dulu. Todu nanti terbuka dari awal, datanya sudah tersimpan.
+        if (hasil in MACET && MainActivity.tutupYangBeku()) {
+            Catatan.tambahSinkron(applicationContext, mulai, hasil)
+            hasil = coba()
+        }
         Catatan.tambahSinkron(applicationContext, mulai, hasil)
         return if (hasil in SELESAI || runAttemptCount >= 2) Result.success() else Result.retry()
     }
+
+    private suspend fun coba() = withContext(Dispatchers.Main) { withTimeoutOrNull(PALING_LAMA) { jalankan() } } ?: KELAMAAN
 
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun jalankan(): String = suspendCancellableCoroutine { lanjut ->
@@ -90,7 +97,9 @@ class KerjaSinkron(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) 
     }
 
     companion object {
-        private const val PALING_LAMA = 60_000L
+        private const val PALING_LAMA = 45_000L
+        private const val KELAMAAN = "kelamaan"
+        private val MACET = setOf(KELAMAAN, "database terkunci")
         private val SELESAI = setOf("ok", "belum masuk", "sesi habis")
         private val internet = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 

@@ -16,7 +16,7 @@ import { Kepala, Menu, Pesan, useAlamat, type IsiPesan } from './bagian/Rangka';
 import { ambilAksi } from './data/aksi';
 import { apakahCoba, bacaSesi, keluar, KUNCI_AKUN, type Akun } from './data/akun';
 import { isiContoh } from './data/contoh';
-import { bacaSemua, DbTodu, simpanSuasana } from './data/db';
+import { bacaSemua, DbTodu, simpanSuasana, type SemuaData } from './data/db';
 import { catatIzin, diHp, hp, jadwalkan, pasangAksi, pasangTombolKembali, sudahIzin } from './data/hp';
 import { bisaBatal } from './data/jadwal';
 import { sekarang as jamSekarang, useSekarang } from './data/jam';
@@ -36,6 +36,20 @@ import { UbahMatkul } from './layar/UbahMatkul';
 import { teksDeadline, UbahTugas, type Deadline, type Draf } from './layar/UbahTugas';
 
 const gagalJadwal = (e: unknown) => console.warn('Pengingat gagal dijadwalkan.', e);
+
+/** Semua data akun, diperbarui tiap ada perubahan. */
+function useData(db: DbTodu) {
+  const [tersembunyi, setTersembunyi] = useState(false), terakhir = useRef<SemuaData>(undefined);
+  useEffect(() => {
+    // App yang ditutup dibekukan Android, dan bacaan yang terpotong mengunci database untuk sinkron latar.
+    // Jadi selama tersembunyi datanya tidak dibaca lagi, dan disegarkan begitu app dibuka.
+    if (!diHp) return;
+    const cek = () => setTersembunyi(document.hidden);
+    document.addEventListener('visibilitychange', cek);
+    return () => document.removeEventListener('visibilitychange', cek);
+  }, []);
+  return useLiveQuery(async () => (tersembunyi && terakhir.current ? terakhir.current : (terakhir.current = await bacaSemua(db))), [db, tersembunyi]) ?? terakhir.current;
+}
 
 function useSuasana(malam: boolean) {
   useEffect(() => {
@@ -85,7 +99,7 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
   const server = useMemo(() => (supabase && !apakahCoba(akun) ? serverSupabase(akun.id) : null), [akun]);
   const sinkron = useSinkron(db, server, sesiHabis);
   const sekarang = useSekarang(), { halaman, sisa } = useAlamat();
-  const data = useLiveQuery(() => bacaSemua(db), [db]);
+  const data = useData(db);
   const [pilihan, setPilihan] = useState<Kelompok | null>(null);
   const [menulis, setMenulis] = useState(false);
   const [ganti, setGanti] = useState<Item | null>(null);

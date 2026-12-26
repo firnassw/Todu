@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import type { DbTodu } from './db';
+import { diHp } from './hp';
 import { SesiHabis } from './server';
 import { jumlahMenunggu, sinkronkan, type Server } from './sinkron';
 
@@ -39,13 +40,20 @@ export function useSinkron(db: DbTodu, server: Server | null, sesiHabis: () => v
       sedang = false;
     };
 
-    const terlihat = () => { if (!document.hidden) jalankan(); };
-    const pantau = liveQuery(() => jumlahMenunggu(db)).subscribe(menunggu => {
+    const mulaiPantau = () => liveQuery(() => jumlahMenunggu(db)).subscribe(menunggu => {
       atur({ menunggu });
       clearTimeout(tunda);
       if (menunggu) tunda = window.setTimeout(jalankan, TUNDA);
     });
-    const berkala = setInterval(terlihat, TIAP);
+    let pantau = mulaiPantau();
+    const terlihat = () => {
+      // Di HP, app yang tersembunyi tidak menyentuh database, lihat useData di App.tsx. Kiriman yang sudah menunggu tetap jalan.
+      if (diHp) pantau.unsubscribe();
+      if (document.hidden) return;
+      if (diHp) pantau = mulaiPantau();
+      jalankan();
+    };
+    const berkala = setInterval(() => { if (!document.hidden) jalankan(); }, TIAP);
     document.addEventListener('visibilitychange', terlihat);
     addEventListener('online', jalankan);
     jalankan();

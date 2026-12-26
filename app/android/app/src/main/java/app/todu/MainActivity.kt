@@ -1,11 +1,15 @@
 package app.todu
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.WebViewListener
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class MainActivity : BridgeActivity() {
     /** Alamat dari notifikasi yang baru ditekan, dipakai begitu halamannya siap. */
@@ -15,6 +19,7 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(PluginTodu::class.java)
         super.onCreate(savedInstanceState)
+        sekarang = this
         enableEdgeToEdge()
         // Saat layarnya dibuat ulang oleh Android, alamat lama tidak dibuka lagi.
         if (savedInstanceState == null) tujuan = alamat(intent)
@@ -32,6 +37,7 @@ class MainActivity : BridgeActivity() {
 
     override fun onStart() { super.onStart(); terlihat = true }
     override fun onStop() { terlihat = false; super.onStop() }
+    override fun onDestroy() { super.onDestroy(); if (sekarang === this) sekarang = null }
 
     private fun pergi() {
         val ke = tujuan ?: return
@@ -52,5 +58,16 @@ class MainActivity : BridgeActivity() {
 
         /** Selama app terlihat, sinkron latar tidak perlu jalan. */
         @Volatile var terlihat = false
+
+        @SuppressLint("StaticFieldLeak")
+        private var sekarang: MainActivity? = null
+
+        /** Menutup layar app yang sedang tidak terlihat, lalu menunggu sampai benar-benar tertutup. Hasilnya false kalau tidak ada yang ditutup. */
+        suspend fun tutupYangBeku(): Boolean = withContext(Dispatchers.Main) {
+            val layar = sekarang?.takeUnless { terlihat } ?: return@withContext false
+            layar.finish()
+            repeat(50) { if (sekarang == null) return@withContext true; delay(200) }
+            false
+        }
     }
 }
