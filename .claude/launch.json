@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [{ "name": "todu", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "app", "run", "dev"], "port": 5183 }] }

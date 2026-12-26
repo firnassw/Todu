@@ -1,0 +1,131 @@
+/* Pengaturan, Semester, Kesibukan, dan Panduan awal. Gelembung dan kartunya memakai gaya yang sama dengan tugas dan projek. */
+.pilih-deadline { text-align: center; }
+.bulatan-atur .bulatan-deadline { gap: 6px; }
+.bulatan-atur .bulatan-deadline small { color: var(--todu-isi-utama); white-space: nowrap; }
+.minggu-ini .bulatan-deadline { color: var(--tinta); background: var(--todu-permukaan-putih); }
+.minggu-ini .bulatan-deadline small { color: #43524C; }
+
+/* Enam hari kesibukan */
+.enam-hari { display: grid; grid-template-columns: repeat(3, min(113px, calc((100% - 18px) / 3))); justify-content: space-between; row-gap: 12px; }
+.enam-hari .pilih-deadline { width: 100%; }
+.enam-hari .batu { width: 48px; height: 48px; }
+.bulatan-atur .batu { width: 42px; height: 42px; margin: -3px 0 -1px; }
+
+.kartu-ket { padding: 20px; font-size: 17px; line-height: 22px; font-weight: var(--tebal); letter-spacing: -.01em; }
+.kartu-ket h2 { font: var(--tebal) 20px/24px 'Inter Variable', sans-serif; letter-spacing: -.02em; }
+.kartu-ket h2 + p { margin-top: 6px; font-size: 15px; line-height: 21px; font-weight: var(--biasa); letter-spacing: 0; }
+
+.kartu-atur { padding: 6px 0; }
+.kartu-atur .baris-pilih { gap: 12px; padding-left: 14px; }
+.suasana-atur { padding: 16px 22px 12px; }
+.suasana-atur h2 { font: var(--tebal) 20px/24px 'Inter Variable', sans-serif; letter-spacing: -.02em; }
+.suasana-atur > small { display: block; margin-top: 2px; font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+.suasana-atur .suasana { margin-top: 17px; }
+.suasana-atur [aria-pressed='true'] .bulatan { box-shadow: none; outline: 2.4px solid #fff; outline-offset: 4px; }
+
+.daftar-panduan { padding: 10px 0; }
+.daftar-panduan a { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 18px; font-size: 17px; font-weight: var(--tebal); letter-spacing: -.01em; }
+.daftar-panduan a > span:nth-child(2) { flex: 1; }
+
+/* Batu kecil penanda langkah */
+.batu-kecil { position: relative; flex: none; width: 32px; height: 28px; }
+.batu-kecil > .batu-mini { inset: 1px; }
+.jalur-kecil { display: flex; gap: 4px; }
+.jalur-kecil .batu-kecil { width: 20px; height: 18px; }
+.jalur-kecil .batu-kecil > .batu-mini { inset: .5px; }
+.chip-lewati { height: 44px; padding: 0 16px; border-radius: 22px; font-weight: var(--tebal); background: var(--todu-kaca-tombol); }
+.ganjal { width: 44px; }
+
+.ket-alamat { padding: 10px 4px 4px; }
+.ket-alamat p { font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+.ket-alamat .tanda + p { margin-top: 6px; }
+.langkah-spada .isian-teks { margin-top: 6px; }
+
+/* Notifikasi: contohnya memakai warna kartu notifikasi, bukan kaca */
+.kartu-notif { display: flex; gap: 12px; padding: 16px 20px 18px 14px; border-radius: 28px; color: #fff; background: var(--todu-dasar-hutan); animation: naik .25s; }
+.kartu-notif > div { flex: 1; min-width: 0; }
+.kartu-notif strong { display: block; margin-top: 2px; font-size: 17px; line-height: 22px; font-weight: 500; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.kartu-notif strong + p { margin-top: 2px; font-size: 15px; line-height: 21px; color: rgb(255 255 255 / .8); }
+.notif-atas { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 19px; }
+.notif-atas small { font-size: 14px; color: rgb(255 255 255 / .8); }
+.kartu-jenis { padding: 6px 0; }
+.kartu-jenis .baris-pilih { gap: 12px; padding: 8px 14px; }
+.chip-jam { position: relative; flex: none; height: 32px; padding: 0 12px; border-radius: 16px; font-weight: var(--tebal); background: var(--todu-isi-alas); }
+.chip-jam::after { content: ''; position: absolute; inset: -8px 0; }
+
+/* Izin notifikasi dan hasil uji */
+.kartu-izin { padding: 6px 0; }
+.kartu-izin .baris-pilih { gap: 12px; padding-left: 14px; }
+.kartu-uji { padding: 18px 20px 20px; font-size: 15px; line-height: 21px; }
+.kartu-uji h2 { font: var(--tebal) 20px/24px 'Inter Variable', sans-serif; letter-spacing: -.02em; }
+.kartu-uji h2 + p { margin-top: 6px; }
+.kartu-uji > p { color: var(--todu-isi-kedua); }
+.kartu-uji .aksi { margin-top: 16px; }
+.hasil-uji { width: 100%; margin-bottom: 10px; border-collapse: collapse; table-layout: fixed; }
+.hasil-uji th, .hasil-uji td { padding: 5px 0; font-weight: var(--tebal); text-align: center; }
+.hasil-uji thead th { padding-top: 0; font-size: 14px; font-weight: var(--biasa); color: var(--todu-isi-kedua); }
+.hasil-uji tbody th { font-size: 16px; text-align: left; white-space: nowrap; }
+.hasil-uji td:first-child { width: 34%; }
+.hasil-uji .batu-kecil { display: inline-block; vertical-align: middle; }
+
+/* Rentang minggu ujian di kalender */
+.kalender-hari .rentang { width: 100%; border-radius: 0; background: var(--todu-isi-alas); }
+.kalender-hari .rentang.awal { border-radius: 20px 0 0 20px; }
+.kalender-hari .rentang.akhir { border-radius: 0 20px 20px 0; }
+.kalender-hari .rentang:is(.awal, .akhir) { isolation: isolate; color: #fff; background: var(--todu-isi-alas); }
+.kalender-hari .rentang:is(.awal, .akhir)::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; background: var(--tinta); }
+
+@media (max-width: 1023px) {
+  .di-pengaturan .kepala, .di-panduan .kepala { display: none; }
+  .atur .dulu { min-height: 0; margin-top: 2px; }
+  .atur .dulu > .tombol-ikon { margin: 0; }
+  .atur .dulu > .tombol-ikon + .atas-judul { margin-top: 17px; }
+  .atur .deadline { margin-top: 34px; }
+  .atur .enam-hari { margin-top: 30px; }
+  .tempat-notif { min-height: 164px; margin-top: 40px; }
+  .kartu-jenis { margin-top: 12px; }
+  .panduan .tempat-notif { min-height: 0; margin-top: 24px; }
+  .langkah-notif .kartu-izin { margin-top: 24px; }
+  .siap-dipakai .dulu { margin-top: 64px; }
+  .siap-dipakai .kartu-ket { position: absolute; inset: auto 18px calc(var(--bawah) + 160 * var(--u)); }
+  .siap-dipakai .aksi { margin-top: 18px; }
+  .siap-dipakai .aksi .tombol { flex: 1; }
+  @media (max-height: 700px) { .siap-dipakai .dulu { margin-top: 0; } .siap-dipakai .kartu-ket { bottom: calc(var(--bawah) + 8px); } }
+  .halaman-semester .deadline { margin-top: 52px; }
+  .halaman-semester .kartu-isian { margin-top: 27px; }
+  .kartu-atur { margin-top: 31px; }
+  .kartu-ket { margin-top: 28px; }
+  .langkah-semester .deadline { margin-top: 30px; }
+  .langkah-semester .kartu-ket { margin-top: 27px; }
+  .daftar-panduan { margin-top: 42px; }
+  .kartu-izin { margin-top: 40px; }
+  .kartu-uji { margin-top: 14px; }
+  /* "Pengaturan" sedikit lebih lebar dari judul lain, tetapi masih muat satu baris di HP 360. */
+  .atur .judul { max-width: 330px; }
+  .panduan .kartu-ket h2 + p { margin: 0; font-size: 17px; line-height: 22px; font-weight: var(--tebal); letter-spacing: -.01em; }
+}
+
+@media (min-width: 1024px) {
+  .atur .deadline { position: absolute; left: var(--tepi); bottom: clamp(120px, 26.2dvh, 290px); gap: 12px; }
+  .enam-hari { position: absolute; left: var(--tepi); bottom: clamp(124px, 17.5dvh, 200px); grid-template-columns: repeat(3, 128px); gap: 18px 16px; }
+  .enam-hari .batu { width: 56px; height: 56px; }
+  .bulatan-atur .batu { width: 42px; height: 42px; }
+  .isi-notif { position: absolute; right: var(--tepi); bottom: clamp(24px, 8dvh, 110px); width: var(--kanan); }
+  .isi-notif .pil-kelompok { margin: 16px 0 12px; }
+  .atur > .kartu-ket { position: absolute; right: var(--tepi); top: clamp(300px, 55.5dvh, 660px); width: var(--kanan); padding: 22px 26px 24px; }
+  .kartu-atur { position: absolute; right: var(--tepi); bottom: clamp(24px, 5.5dvh, 80px); width: var(--kanan); max-height: calc(100% - 130px); overflow-y: auto; scrollbar-width: thin; }
+  .halaman-semester .kartu-isian { overflow-y: auto; }
+  .daftar-panduan { position: absolute; right: var(--tepi); top: clamp(290px, 48dvh, 600px); width: var(--kanan); }
+  .daftar-panduan a { padding: 0 24px; }
+  .kepala-panduan { min-height: 44px; }
+  .chip-lewati { position: absolute; right: 0; top: calc(49px - var(--judul-atas)); height: 48px; padding: 0 22px; border-radius: 24px; }
+  .di-panduan .aksi-layar .tombol-putih { min-width: 280px; }
+  .langkah-spada .kartu-tempel { top: clamp(300px, 53.8dvh, 640px); padding: 18px 18px 14px; }
+  .langkah-spada .isian-teks { margin-top: 0; }
+  .langkah-spada .ket-alamat { padding: 14px 6px 6px; }
+  .langkah-spada .ket-alamat p { font-size: 15px; line-height: 21px; }
+  @media (max-height: 769px) {
+    .enam-hari { grid-template-columns: repeat(3, 104px); }
+    .enam-hari .batu { width: 46px; height: 46px; }
+  }
+}

@@ -1,0 +1,8 @@
+# Foto layar hasil ekspor FigCraft, sekitar 420 MB. Bisa diekspor ulang dari desain/todu-desain.figcraft.
+desain/layar/
+desain/layar-laptop/
+desain/layar-malam/
+
+# Catatan Claude Code yang hanya berlaku di laptop ini.
+.claude/*.lock
+.claude/settings.local.json

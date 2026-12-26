@@ -1,0 +1,120 @@
+/* Todu · Pagi */
+:root {
+  --todu-dasar-langit: #C0D2E0;
+  --todu-dasar-fajar: #E6C6AD;
+  --todu-dasar-rumput: #7A9468;
+  --todu-dasar-hutan: #1B2A25;
+  --todu-dasar-batu: #E6D6C4;
+  --todu-dasar-kenikir: #FFB84A;
+  --todu-dasar-kosmos: #F7B5C2;
+  --todu-dasar-tinta: #17231F;
+  --todu-permukaan-putih: #FFFFFF;
+  --todu-permukaan-putih-ditekan: #E3E9E5;
+  --todu-kaca-kartu: rgba(46, 59, 52, 0.40);
+  --todu-kaca-tombol: rgba(205, 237, 253, 0.25);
+  --todu-kaca-tombol-ditekan: rgba(205, 237, 253, 0.45);
+  --todu-kaca-dok: rgba(0, 0, 0, 0.063);
+  --todu-kaca-isian: rgba(255, 255, 255, 0.12);
+  --todu-kaca-alas: rgba(255, 255, 255, 0.28);
+  --todu-garis-halus: rgba(255, 255, 255, 0.28);
+  --todu-garis-tepi: rgba(255, 255, 255, 0.08);
+  --todu-garis-kendali: rgba(255, 255, 255, 0.85);
+  --todu-status-telat: #FF9F85;
+  --todu-status-hari-ini: #FFC65C;
+  --todu-status-selesai: #BFE6B8;
+  --todu-status-pre-test: #F9C3CE;
+  --todu-batu-libur: #C5D6F3;
+  --todu-batu-longgar: #C4E9BC;
+  --todu-batu-sedang: #FCE2A4;
+  --todu-batu-padat: #FBB9A4;
+  --todu-jarak-4: 4px;
+  --todu-jarak-8: 8px;
+  --todu-jarak-12: 12px;
+  --todu-jarak-16: 16px;
+  --todu-jarak-20: 20px;
+  --todu-jarak-28: 28px;
+  --todu-jarak-tepi-layar: 18px;
+  --todu-sudut-kecil: 12px;
+  --todu-sudut-kartu: 24px;
+  --todu-sudut-lembar: 32px;
+  --todu-sudut-pil: 999px;
+  --todu-ukuran-sentuh: 44px;
+  --todu-ukuran-tombol: 52px;
+  --todu-blur-kaca: 24px;
+  --todu-blur-dok: 40px;
+  --todu-kaca-gelembung: rgba(74, 70, 70, 0.19);
+  --todu-kaca-susu: rgba(255, 255, 255, 0.66);
+  --todu-aksi-tambah: #17231F;
+}
+/* Todu · Malam */
+[data-todu="Malam"] {
+  --todu-dasar-langit: #C0D2E0;
+  --todu-dasar-fajar: #E6C6AD;
+  --todu-dasar-rumput: #7A9468;
+  --todu-dasar-hutan: #16223F;
+  --todu-dasar-batu: #E6D6C4;
+  --todu-dasar-kenikir: #FFB84A;
+  --todu-dasar-kosmos: #F7B5C2;
+  --todu-dasar-tinta: #17231F;
+  --todu-permukaan-putih: #EFF3FA;
+  --todu-permukaan-putih-ditekan: #D5DDEA;
+  --todu-kaca-kartu: rgba(180, 198, 238, 0.17);
+  --todu-kaca-tombol: rgba(180, 198, 238, 0.18);
+  --todu-kaca-tombol-ditekan: rgba(180, 198, 238, 0.32);
+  --todu-kaca-dok: rgba(11, 22, 48, 0.08);
+  --todu-kaca-isian: rgba(255, 255, 255, 0.12);
+  --todu-kaca-alas: rgba(255, 255, 255, 0.18);
+  --todu-garis-halus: rgba(255, 255, 255, 0.28);
+  --todu-garis-tepi: rgba(255, 255, 255, 0.08);
+  --todu-garis-kendali: rgba(255, 255, 255, 0.85);
+  --todu-status-telat: #FF9F85;
+  --todu-status-hari-ini: #FFC65C;
+  --todu-status-selesai: #BFE6B8;
+  --todu-status-pre-test: #F9C3CE;
+  --todu-batu-libur: #C5D6F3;
+  --todu-batu-longgar: #C4E9BC;
+  --todu-batu-sedang: #FCE2A4;
+  --todu-batu-padat: #FBB9A4;
+  --todu-jarak-4: 4px;
+  --todu-jarak-8: 8px;
+  --todu-jarak-12: 12px;
+  --todu-jarak-16: 16px;
+  --todu-jarak-20: 20px;
+  --todu-jarak-28: 28px;
+  --todu-jarak-tepi-layar: 18px;
+  --todu-sudut-kecil: 12px;
+  --todu-sudut-kartu: 24px;
+  --todu-sudut-lembar: 32px;
+  --todu-sudut-pil: 999px;
+  --todu-ukuran-sentuh: 44px;
+  --todu-ukuran-tombol: 52px;
+  --todu-blur-kaca: 24px;
+  --todu-blur-dok: 40px;
+  --todu-kaca-gelembung: rgba(180, 198, 238, 0.17);
+  --todu-kaca-susu: rgba(211, 222, 242, 0.75);
+  --todu-aksi-tambah: #4467AE;
+}
+/* Todu: isi · Di atas kaca */
+:root {
+  --todu-isi-utama: #FFFFFF;
+  --todu-isi-kedua: rgba(255, 255, 255, 0.80);
+  --todu-isi-redup: rgba(255, 255, 255, 0.50);
+  --todu-isi-alas: rgba(255, 255, 255, 0.12);
+  --todu-isi-ikon: rgba(255, 255, 255, 0.38);
+}
+/* Todu: isi · Di atas putih */
+[data-todu-isi="Di atas putih"] {
+  --todu-isi-utama: #17231F;
+  --todu-isi-kedua: #43524C;
+  --todu-isi-redup: #8A958F;
+  --todu-isi-alas: rgba(23, 35, 31, 0.08);
+  --todu-isi-ikon: #FFFFFF;
+}
+/* Todu: isi · Di atas gelap */
+[data-todu-isi="Di atas gelap"] {
+  --todu-isi-utama: #FFFFFF;
+  --todu-isi-kedua: rgba(255, 255, 255, 0.92);
+  --todu-isi-redup: rgba(255, 255, 255, 0.50);
+  --todu-isi-alas: rgba(255, 255, 255, 0.12);
+  --todu-isi-ikon: rgba(255, 255, 255, 0.28);
+}

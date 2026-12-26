@@ -1,0 +1,58 @@
+/* Gerak. Waktunya dari GAYA-TODU.md: tekan 120 ms, centang 250 ms, baris menutup 200 ms, pindah layar 350 ms, kartu bergantian tiap 60 ms.
+   Gerak batunya sendiri ada di bagian/gerak.ts. */
+@keyframes muncul { from { opacity: 0; } }
+@keyframes naik { from { opacity: 0; transform: translateY(24px); } }
+@keyframes gores { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes datang { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tumbuh { from { opacity: 0; transform: scale(.88); } }
+@keyframes geser { from { opacity: 0; transform: translateX(-10px); } }
+
+/* Pindah layar. Pemandangannya sama di layar lama dan baru, jadi yang terlihat berganti hanya isinya. */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .35s; }
+/* Kurvanya curam di tengah, supaya judul lama dan baru hanya bertumpuk sekejap. */
+::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: cubic-bezier(.9, 0, .1, 1); }
+/* Karakternya tidak ikut memudar, tetapi berpindah ke tempatnya di layar baru. */
+main > .karakter, .jalan > .karakter { view-transition-name: karakter; }
+::view-transition-group(karakter) { animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+
+/* Muncul bergantian, paling banyak lima. Yang berbahan kaca dianimasikan sendiri, bukan lewat pembungkusnya, supaya efek buramnya tidak hilang sesaat. */
+main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih) { --n: 4; }
+main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(1) { --n: 0; }
+main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(2) { --n: 1; }
+main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(3) { --n: 2; }
+main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(4) { --n: 3; }
+main :is(.gelembung, .pil, .hari, .bulatan-deadline) { animation: tumbuh .32s calc(var(--n, 0) * 60ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+main .pilih-deadline > span:last-child { animation: muncul .32s calc(var(--n, 0) * 60ms) backwards; }
+main :is(.daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih) { animation: geser .3s calc(var(--n, 0) * 60ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+main .kartu { animation: datang .32s cubic-bezier(.2, .8, .3, 1) backwards; }
+
+/* Tugas utama yang baru selesai: tombolnya hijau, percikannya terbang, lalu tugas berikutnya naik menggantikannya. */
+.hari-ini .dulu > * { animation: muncul .35s; }
+.tandai-hijau { transition: opacity .15s; }
+.tandai-percik { transform-origin: 45% 50%; }
+.rampung .tandai { animation: denyut .4s; }
+.rampung .tandai-hijau { opacity: 1; }
+.rampung .tandai-percik { animation: percik .42s ease-out forwards; }
+.rampung :is(.judul, .asal, .atas-judul) { opacity: 0; transition: opacity .26s .16s; }
+@keyframes denyut { 35% { transform: scale(1.12); } }
+@keyframes percik { to { opacity: 0; transform: scale(1.5) rotate(9deg); } }
+
+/* Batu */
+.mata { transform-origin: 50% 54.5%; }
+.batu { transform-origin: 50% 88%; }
+.raut-senang { opacity: 0; }
+.senang .raut-senang { opacity: 1; }
+.senang:has(.raut-senang) :is(.mata, .mulut) { opacity: 0; }
+
+/* Setelah satu langkah selesai, batunya hijau dan karakternya pindah ke batu berikutnya. */
+.jalan > .karakter { transition: left .55s, top .55s, width .55s, height .55s; transition-timing-function: cubic-bezier(.3, .1, .2, 1); }
+.jalan > .ket-jalan { transition: left .55s, top .55s; transition-timing-function: cubic-bezier(.3, .1, .2, 1); }
+.batu-jalan { animation: muncul .3s; }
+
+/* Pengguna yang mengurangi gerak: semuanya cukup memudar. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: .15s !important; transition-delay: 0s !important; animation-name: muncul !important; animation-duration: .15s !important; animation-delay: 0s !important; }
+  .rampung .tandai-percik { animation: none !important; }
+  main > .karakter, .jalan > .karakter { view-transition-name: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .15s; }
+}

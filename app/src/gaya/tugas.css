@@ -1,0 +1,74 @@
+/* Tambah dan Ubah tugas, dan tanda yang terbaca di input cepat. Kartu isian, judul, dan tombol layarnya ada di kuliah.css. */
+.judul a { text-decoration: none; }
+a.nama { display: block; }
+
+/* Input cepat */
+.terbaca { display: none; }
+.ada-terbaca .terbaca { display: flex; gap: 6px; margin-top: 4px; overflow: hidden; }
+.terbaca > span { flex: none; padding: 4px 10px; border-radius: 12px; font: 600 13px/16px 'Inter Variable', sans-serif; letter-spacing: 0; white-space: nowrap; color: var(--tinta); background: var(--todu-status-selesai); }
+.isi-lengkap { display: flex; width: fit-content; height: 44px; margin: 0 12px 10px auto; padding: 0 18px; border-radius: 22px; }
+.menulis .ada-terbaca input { height: 24px; }
+
+/* Nama tugas */
+.nama-wajib { margin: 8px 0 -4px; }
+
+/* Tiga gelembung deadline */
+.deadline { display: flex; justify-content: space-between; gap: 9px; }
+.pilih-deadline { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(113px, calc((100% - 18px) / 3)); font: 600 13px/16px 'Inter Variable', sans-serif; white-space: nowrap; }
+.bulatan-deadline { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--todu-kaca-gelembung); }
+.bulatan-deadline small { font: var(--biasa) 14px/19px 'Inter Variable', sans-serif; color: var(--todu-isi-kedua); }
+.bulatan-deadline strong { font: var(--tebal) 28px/32px 'Inter Variable', sans-serif; letter-spacing: -.03em; }
+.pilih-deadline[aria-pressed='true'] .bulatan-deadline { color: var(--tinta); background: var(--todu-permukaan-putih); box-shadow: none; }
+.pilih-deadline[aria-pressed='true'] small { color: #43524C; }
+
+/* Isian */
+.ubah-tugas .kartu-isian { display: flex; flex-direction: column; }
+.belum { font-weight: var(--biasa); color: var(--todu-isi-kedua); }
+.catatan-link { display: flex; gap: 8px; padding: 6px 16px 10px; }
+.catatan-link .tombol { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0; padding: 0 8px; }
+.terisi { flex: none; width: 19px; height: 17px; background: url(../aset/batu3d/mini-beres.webp) center / 100% 100% no-repeat; }
+.isian-catatan { display: block; width: 100%; height: 112px; margin-top: 14px; padding: 14px 16px; border: 0; border-radius: 20px; resize: none; font: inherit; font-size: 17px; line-height: 22px; color: inherit; background: var(--todu-isi-alas); outline: 0; }
+.isian-catatan:focus { box-shadow: 0 0 0 2px var(--tinta); }
+.isian-catatan::placeholder { color: var(--todu-isi-kedua); opacity: 1; }
+.pilih-matkul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: min(400px, 56dvh); margin: 14px -4px 0; padding: 0 4px; overflow-y: auto; scrollbar-width: thin; }
+.pilih-matkul .tombol { padding: 0 4px; overflow: hidden; text-overflow: ellipsis; }
+.pilih-matkul .tanpa-matkul { grid-column: 1 / -1; margin-top: 10px; }
+.buka-link { display: grid; place-items: center; margin-top: 10px; }
+
+/* Kalender di layar tugas */
+.kartu-kalender { padding: 14px 12px; }
+.kartu-kalender .kalender { margin: 0; }
+.kartu-kalender .kalender-bulan { padding: 0 0 0 10px; }
+.kartu-kalender .kalender-hari { gap: 8px 0; }
+.baris-jam { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; padding: 12px 4px 0 10px; border-top: 1px solid rgb(23 35 31 / .08); }
+.baris-jam strong { display: block; font-size: 17px; line-height: 22px; font-weight: var(--tebal); letter-spacing: -.01em; }
+.baris-jam small { font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+.baris-jam .tombol { padding: 0 18px; font-size: 17px; }
+
+@media (max-width: 1023px) {
+  .ubah-tugas .judul-ubah { min-height: 132px; }
+  .ubah-tugas .deadline { margin-top: 24px; }
+  .ubah-tugas .judul-ubah:empty { max-width: 290px; }
+  .ubah-tugas .kartu-isian { margin-top: 13px; }
+  .ubah-tugas .ringkas { margin-top: 19px; }
+  .kartu-kalender { margin-top: 28px; }
+  .ringkas .isi-tambahan, .kartu-isian:not(.ringkas) .buka-tambahan { display: none; }
+  /* Di HP, tugas terdekat ada di bawah pengulangannya. */
+  .terdekat { order: 1; }
+  .catatan-link { order: 2; }
+}
+
+@media (min-width: 1024px) {
+  .app .tulis { position: absolute; left: var(--tepi); bottom: 40px; width: 412px; }
+  .app .ada-terbaca .petunjuk { display: none !important; }
+  .isi-lengkap { margin-right: 0; }
+  .ubah-tugas .deadline { position: absolute; left: var(--tepi); bottom: clamp(120px, 26.2dvh, 290px); gap: 12px; }
+  .pilih-deadline { width: 140px; }
+  .catatan-link { padding: 8px 18px 4px; }
+  .catatan-link .tombol { height: 48px; border-radius: 24px; }
+  .nama-wajib { margin: 14px 0 0 6px; }
+  .kartu-kalender { position: absolute; right: var(--tepi); top: clamp(270px, 44.4dvh, 560px); z-index: 1; width: var(--kanan); max-height: calc(100% - clamp(270px, 44.4dvh, 560px) - 40px); padding: 16px 20px; overflow-y: auto; scrollbar-width: thin; }
+  .kartu-kalender .kalender-hari { gap: 2px 0; }
+  /* Di jendela yang pendek, kalendernya naik supaya baris jamnya tetap terlihat. */
+  @media (max-height: 849px) { .kartu-kalender { top: auto; bottom: 40px; max-height: calc(100% - 130px); } }
+}

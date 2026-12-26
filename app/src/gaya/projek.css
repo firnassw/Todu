@@ -1,0 +1,105 @@
+/* Projek, Detail projek, Buat projek, dan Cek draf. Gelembung, pil, dan baris dasarnya ada di app.css, kuliah.css, dan tugas.css. */
+.tumpukan { display: block; flex: none; width: 32px; height: 32px; background: center / 100% 100% no-repeat; }
+.muka .tumpukan { width: 30px; height: 30px; }
+
+/* Gelembung dengan cincin progres */
+.deretan { display: flex; gap: 9px; margin: 20px -18px 0; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
+.deretan .pilih-deadline { flex: none; }
+.bulatan-deadline { position: relative; }
+.cincin { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.cincin circle { stroke: rgb(255 255 255 / .28); stroke-width: 4.6; }
+[aria-pressed='true'] .cincin circle { stroke: rgb(23 35 31 / .08); }
+.cincin .terisi-cincin { stroke: var(--todu-status-selesai) !important; transition: stroke-dasharray .3s; }
+.cincin-oranye .terisi-cincin { stroke: var(--todu-status-telat) !important; }
+.cincin-putih .terisi-cincin { stroke: #fff !important; }
+.label-cincin { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* Jalur batu */
+.jalur-batu { display: grid; justify-content: space-between; row-gap: 8px; }
+.kemajuan p { display: flex; justify-content: space-between; margin-top: 10px; font-weight: var(--tebal); }
+
+/* Kartu projek dan daftar langkah */
+.kartu-projek { padding: 20px; }
+.kartu-projek small { display: block; font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+.kartu-projek h2 { margin-top: 3px; font: var(--tebal) 20px/24px 'Inter Variable', sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.kartu-projek h2 + p { margin-top: 3px; color: var(--todu-isi-kedua); }
+.kartu-projek .tombol-putih { width: 100%; margin-top: 16px; }
+.isi-langkah { flex: 1; min-width: 0; }
+.isi-langkah .nama { display: block; width: 100%; text-align: left; }
+.isi-langkah .tanda { margin-top: 5px; }
+.baris-draf { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 7px 20px 7px 16px; text-align: left; }
+.baris-draf > .ikon:first-child { padding: 5px; }
+.kartu.putih.daftar { background: var(--todu-permukaan-putih); scrollbar-color: rgb(23 35 31 / .25) transparent; }
+
+/* Kapasitas di draf */
+.kapasitas p { font-size: 17px; line-height: 22px; font-weight: var(--tebal); letter-spacing: -.01em; }
+.bilah { height: 14px; margin-top: 10px; border-radius: 7px; overflow: hidden; background: rgb(255 255 255 / .28); }
+.bilah i { display: block; height: 100%; border-radius: 7px; background: var(--todu-status-selesai); transition: width .3s; }
+.bilah.kurang { background: var(--todu-status-telat); }
+.bilah.kurang i { border-radius: 0; background: #fff; }
+.kapasitas small { display: block; margin-top: 10px; font-size: 15px; line-height: 21px; }
+
+/* Lembar langkah dan projek */
+.isian-kotak { gap: 14px; }
+.isian-kotak > span:not(.ikon) { flex: 1; min-width: 0; }
+.isian-kotak small { display: block; font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+.isian-kotak input { display: block; width: 100%; height: 22px; }
+.isian-kotak input::placeholder { color: var(--todu-isi-redup); opacity: 1; }
+.pilih-ukuran { grid-template-columns: repeat(3, 1fr); margin: 14px 0 4px; }
+.pilih-ukuran .tumpukan { width: 52px; height: 52px; }
+.dikerjakan { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.dikerjakan strong { font-size: 17px; font-weight: var(--tebal); letter-spacing: -.01em; }
+.dikerjakan > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dikerjakan .tombol { max-width: 160px; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; }
+.hapus-lembar { position: absolute; right: 20px; top: 32px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--todu-isi-alas); }
+
+:is(.isian-kotak, .baris-draf, .pilih-deadline[aria-pressed='true'], .hapus-lembar) .ikon [fill-opacity] { fill: #fff; fill-opacity: 1; }
+.buat-projek .bulatan-deadline .ikon svg * { vector-effect: non-scaling-stroke; }
+
+/* Jenis projek yang dipilih mendapat batu centang di kanan atas, sama seperti ukuran langkah. */
+.buat-projek [aria-pressed='true'] .bulatan-deadline::after { content: ''; position: absolute; right: 0; top: 3px; width: 29px; height: 25px; background: url(../aset/batu3d/mini-beres.webp) center / 100% 100% no-repeat; }
+
+@media (max-width: 1023px) {
+  .di-projek > .kepala { display: none; }
+  .kepala-projek { justify-content: space-between; }
+  .kepala-projek .chip-singkatan { padding: 0 16px 0 12px; }
+  :is(.projek, .detail-projek) .dulu { min-height: 0; }
+  :is(.projek, .detail-projek:not(.cek-draf)) .judul { min-height: 132px; }
+  .status-projek { margin-right: 0; font-size: 15px; line-height: 21px; }
+  .kartu-projek { margin-top: 31px; }
+  .detail-projek .kemajuan { margin-top: 26px; }
+  .detail-projek .tugas { margin-top: clamp(24px, calc(100dvh - 749px), 103px); }
+  .kapasitas { margin-top: 18px; }
+  .kapasitas p { margin-top: 10px; }
+  .cek-draf .tugas { margin-top: clamp(24px, calc(100dvh - 777px), 75px); }
+  .aksi-layar .tombol-tambah { width: 58px; height: 58px; margin: 0; }
+  .cek-draf .aksi-layar .tombol-kaca { font-size: 15px; }
+  .buat-projek .kartu-isian { margin-top: 19px; }
+}
+
+@media (min-width: 1024px) {
+  .deretan { position: absolute; left: var(--tepi); bottom: clamp(120px, 26.2dvh, 290px); gap: 12px; max-width: 444px; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .4) transparent; }
+  .kartu-projek { position: absolute; right: var(--tepi); top: clamp(290px, 48dvh, 600px); width: var(--kanan); padding: 26px; }
+  .kartu-projek .kemajuan { margin-bottom: 22px; }
+  .kartu-projek h2 { margin-top: 4px; font-size: 24px; line-height: 28px; }
+  .kartu-projek .tombol-putih { margin-top: 22px; }
+  .app:has(.detail-projek) { --kanan: min(522px, 42vw); }
+  .detail-projek .judul { min-height: clamp(78px, 7.5vw, 124px); }
+  .detail-projek .pil-kelompok { gap: 6px; }
+  .kapasitas { display: flex; align-items: center; gap: 12px; margin: 20px 0 0 8px; }
+  .pil-aksi { width: 100%; text-align: left; }
+  .pil-aksi:active { transform: scale(.99); }
+  .bulat-tambah { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; color: #fff; background: var(--todu-aksi-tambah); }
+  .aksi-layar .tombol-kaca { width: auto; min-width: 132px; padding: 0 24px; }
+  .detail-projek .aksi-layar .tombol-putih { min-width: 236px; }
+
+  .batu-jalan { position: absolute; background: var(--siang) center / 100% 100% no-repeat; pointer-events: none; }
+  [data-todu='Malam'] .batu-jalan { background-image: var(--malam); }
+  .ket-jalan { position: absolute; max-width: 225px; padding: 10px 20px 11px; border-radius: 6px 24px 24px 24px; background: var(--todu-kaca-kartu); pointer-events: none; }
+  .ket-jalan.sempit { padding: 9px 14px 10px; }
+  .ket-jalan strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; line-height: 22px; font-weight: var(--tebal); letter-spacing: -.01em; }
+  .ket-jalan small { display: block; margin-top: 1px; font-size: 14px; line-height: 19px; color: var(--todu-isi-kedua); }
+  .detail-projek .tugas { z-index: 1; }
+  @media (max-width: 1199px) { .jalan { display: none; } }
+  @media (max-height: 719px) { .ket-jalan { display: none; } }
+}

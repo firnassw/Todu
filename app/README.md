@@ -1,0 +1,114 @@
+# App Todu
+
+Kode web untuk laptop dan HP. Fitur mengikuti `PRD Todu.md`, tampilan mengikuti `desain/GAYA-TODU.md`.
+
+| Perintah | Gunanya |
+| --- | --- |
+| `npm run dev` | Menjalankan app di http://localhost:5183 |
+| `npm run dev -- --host` | Sama, tetapi bisa dibuka dari HP di Wi-Fi yang sama |
+| `npm test` | Tes aturan tanggal, kelompok tugas, jadwal, dan penyimpanan |
+| `npm run build` | Memeriksa tipe, lalu membuat versi siap pasang di `dist/` |
+| `skrip/android.ps1` | Membangun APK. Dengan `-Pasang`, langsung dipasang ke HP yang tersambung USB |
+
+## Isi `src`
+
+| Folder | Isi |
+| --- | --- |
+| `aturan/` | Hitungan tanpa tampilan: deadline, sisa waktu, kelompok, kesibukan, pembaca jadwal dan tugas, serta pembagi langkah projek |
+| `data/` | Penyimpanan di perangkat (Dexie), akun, jam, isi contoh |
+| `bagian/` | Komponen yang dipakai bersama |
+| `layar/` | Masuk, Hari ini, Tambah dan Ubah tugas, Projek, Detail projek, Buat projek, Kuliah, Tempel jadwal, Ubah matkul, Panduan, Pengaturan |
+| `latar.ts` | Dijalankan app Android di latar belakang, tanpa tampilan |
+| `gaya/` | `tema.css` disalin dari `desain/tema.css`. Kalau desainnya diekspor ulang, salin lagi |
+
+## Login dan sinkron
+
+App selalu membaca dari perangkat. `data/sinkron.ts` menarik perubahan dari Supabase, lalu mengirim yang belum terkirim: saat app dibuka, internet kembali, ada perubahan, dan tiap 30 detik selama app terlihat. Kalau satu item diubah di dua perangkat, perubahan terakhir yang dipakai.
+
+Semua perubahan data harus lewat `tambah()` dan `ubah()` di `data/db.ts`, karena keduanya menandai baris yang belum terkirim.
+
+**Menyiapkan project Supabase:**
+
+1. Buat project baru di supabase.com, paket Free, wilayah Singapore.
+2. Buka SQL Editor, tempel isi `supabase/baris.sql`, lalu Run.
+3. Buka Authentication, Sign In / Providers, lalu matikan "Allow new users to sign up".
+4. Buka Authentication, Users, Add user. Isi email dan kata sandi untuk Todu, lalu centang "Auto Confirm User".
+5. Tekan Connect di atas halaman, lalu salin Project URL dan publishable key ke `.env`.
+
+Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di folder ini.
+
+## Jadwal kuliah
+
+- `aturan/bacaJadwal.ts` membaca tabel dari web kampus tanpa AI: kolomnya boleh terpisah, digabung, atau tanpa judul. Kalau web kampus berganti bentuk, tambahkan contohnya di `tes/jadwal.test.ts` dulu, baru ubah pembacanya.
+- `data/jadwal.ts` membandingkan tabel baru dengan jadwal lama. Singkatan, pre-test, dan pengingat matkul lama tidak ikut berubah.
+- Perubahan satu minggu saja disimpan di tabel `pertemuan`, terpisah dari jadwal tetapnya.
+- Tombol "Lewati baris ini" menempati tempat "Baca dengan AI" di desain, sampai AI dibuat di tahap C.
+
+## Tugas
+
+- `aturan/bacaTugas.ts` membaca matkul, tanggal, dan jam dari tulisan seperti "laporan jarkom minggu depan". Hanya bagian akhir kalimat yang dibaca. Kalau ada tulisan yang salah terbaca, tambahkan dulu ke `tes/tugas.test.ts`.
+- Matkul dikenali dari singkatan, nama lengkap, sebagian nama, dan gabungan awal dua katanya. Jadi "jarkom" tetap dikenali walaupun singkatannya DMJK. Kalau cocok dengan beberapa matkul, tidak ditebak.
+- Tugas mingguan hanya satu baris di tabel `tugas`. Tiap minggunya dihitung di `kemunculanTerbuka()`, dan tabel `kemunculan` hanya mencatat minggu yang selesai, dilewati, atau diganti deadline-nya.
+- Pengulangan berhenti di tanggal semester berakhir, yang diisi lewat Panduan awal atau Pengaturan.
+
+## Projek
+
+- `aturan/projek.ts` menghitung kapasitas tiap hari dan memberi tanggal untuk tiap langkah, dari besok sampai sehari sebelum deadline. Hanya langkah milik sendiri yang memakai kapasitas, dan kapasitasnya dipakai bersama oleh semua projek.
+- Yang disimpan hanya tanggal selesai tiap langkah. Poin yang terpakai per hari dihitung mundur dari tanggal itu, jadi langkah besar boleh memakai beberapa hari.
+- `aturan/template.ts` berisi langkah awal untuk aplikasi, makalah, survei, dan umum. Dipakai sampai AI dibuat di tahap C.
+- `bagian/JalanBatu.tsx` menaruh langkah di batu pada gambar latar laptop. Kalau gambarnya diganti, letak batunya di berkas itu perlu disesuaikan.
+- Tanggal libur tidak dipakai untuk langkah projek. Minggu ujian juga dilewati, kecuali untuk projek yang deadline-nya jatuh di minggu itu.
+- Libur yang ditambah belakangan tidak menggeser langkah yang sudah bertanggal. Pengguna diberi tahu, lalu bisa menekan "Bagi ulang tanggal" di menu projek.
+
+## Panduan awal dan Pengaturan
+
+- Panduan ada di `#/panduan/1` sampai `#/panduan/5`. Di laptop, akun yang masih kosong langsung dibawa ke sana, dan panduan yang belum selesai dilanjutkan. Di HP, panduan dibuka dari tombol "Mulai panduan" di Hari ini.
+- Langkah 6 (API key Gemini) dan 7 (izin notifikasi) menyusul bersama fiturnya. Tambahkan ke `LANGKAH_PANDUAN` di `layar/Panduan.tsx`.
+- Tabel `pengaturan` berisi baris `utama` (suasana), `semester`, `spada`, dan `panduan`. Dipisah supaya perubahan di dua perangkat tidak saling menimpa.
+- Libur dan minggu ujian ada di tabel `libur`. Alasan sebuah tanggal tidak ada kelas dihitung di `hariTutup()` di `aturan/kelas.ts`.
+- Alamat SPADA hanya dicek bisa dibuka atau tidak. Kata sandinya tidak pernah diminta.
+
+## Gerak
+
+- Waktu dan aturannya ada di bagian Gerak di `desain/GAYA-TODU.md`, kodenya di `gaya/gerak.css` dan `bagian/gerak.ts`.
+- Pindah layar memakai View Transitions. Browser yang belum mendukung langsung berganti tanpa gerak.
+- Batu berkedip dan bernapas lewat satu pewaktu acak, bukan animasi yang berputar terus, supaya baterai HP tidak terpakai saat layar diam. Jangan menambah animasi `infinite`.
+- Tugas yang dicentang langsung tersimpan. Barisnya hanya ditahan sebentar di layar sampai geraknya selesai.
+
+## Batu 3D
+
+- Karakter batu dirender di Blender dengan `desain/aset-todu/sumber/batu3d.py`, gaya mainan vinil. `batu3d.ps1` merender semuanya, mengubahnya jadi WebP, lalu menyalinnya ke `src/aset/batu3d`.
+- Tiap raut berlapis: `badan`, `mulut`, `mata`, dan `senang`. Awalan `malam-` untuk karakter besar di malam hari, `kecil-` untuk ukuran di bawah 60 piksel.
+- Komponennya `Batu` dan `Karakter` di `bagian/Gambar.tsx`. Pemilihan gambarnya di `gaya/app.css`.
+- `Karakter` (yang besar) digambar langsung dengan WebGL di `bagian/batu3d.ts`, jadi bisa menoleh. Modelnya `model.bin` dan `model.json`, cahayanya `cahaya.webp` dan `malam-cahaya.webp`, semuanya keluaran `batu3d.ps1 -Kerja model,cahaya,cahaya-malam`. Tidak memakai pustaka 3D.
+- Gambar WebP berlapis tetap dipakai sebagai tampilan pertama, untuk perangkat tanpa WebGL, dan saat memori grafisnya diambil kembali oleh sistem. Batu kecil selalu WebP dan selalu tampak depan.
+- Arah pandangnya diatur di `bagian/gerak.ts`. Batunya hanya digambar ulang saat bergerak, dan diam total setelah layar didiamkan 45 detik.
+- Ikon kecil (centang, penanda langkah, alas ikon, tumpukan ukuran) dirender dengan `-Kerja mini` dan dipasang lewat `BatuMini` dan `TumpukanBatu`. Semua `mini-*` dipotong sama besar, jadi cekungan, batu hijau, dan centangnya bertumpuk tepat.
+
+## App Android
+
+App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\Android` (JDK 21, Gradle, Android SDK), dan tidak memakai Android Studio.
+
+| Berkas di `android/app/src/main/java/app/todu` | Isi |
+| --- | --- |
+| `Pengingat.kt` | Menaruh pengingat di AlarmManager, dan memasangnya lagi setelah HP dinyalakan ulang |
+| `Tampilan.kt` | Menampilkan notifikasi beserta tombolnya, dan mencatat jam munculnya |
+| `BukaTautan.kt` | Membuka SPADA atau link tugas di browser dari notifikasi |
+| `KerjaSinkron.kt` | Sinkron latar tiap 30 menit dengan WorkManager, ditambah 15 menit sebelum notifikasi pagi dan malam |
+| `PluginTodu.kt` | Yang bisa dipanggil kode web lewat `data/hp.ts` |
+
+- **Rumusnya hanya satu.** Isi dan jam pengingat dihitung di `aturan/pengingat.ts`. Kotlin hanya menampilkan daftar yang sudah jadi, jadi aturan baru cukup ditulis dan dites di TypeScript.
+- Saat app tertutup, Kotlin menjalankan `latar.html` di WebView tanpa tampilan. Alamatnya sama dengan app (`https://localhost`), jadi login dan datanya juga sama.
+- Plugin Local Notifications yang disebut di PRD tidak dipakai. Plugin itu hanya bisa menjadwalkan saat app terbuka, tombolnya selalu membuka app, dan tidak mencatat jam muncul.
+- **Tombol "Selesai"** dicatat dulu di HP, lalu diterapkan oleh `data/aksi.ts`: langsung kalau app terlihat, atau lewat `latar.html` kalau tertutup, juga tanpa internet. Selama belum diterapkan, pengingat lain tentang tugas itu ditahan.
+- **"Ingatkan 1 jam lagi"** langsung memasang alarm baru di Kotlin. Isinya dihitung ulang oleh `susunPengingat`, jadi tidak muncul kalau tugasnya sudah selesai.
+- Jam ikut masuk ke `id` pengingat, karena tiap `id` hanya ditampilkan sekali. Kelas atau deadline yang dipindah punya `id` baru, jadi tetap diingatkan.
+- Gambar batu di kartu notifikasi (`res/drawable-nodpi/notif_*.png`) difoto dari komponen `Alas`. Kalau ikon di `bagian/BagianNotifikasi.tsx` diganti, gambarnya perlu difoto ulang.
+- **Uji 3 hari** ada di Pengaturan, Notifikasi, Izin HP. Telat sampai 3 menit dihitung tepat waktu. Catatannya disimpan di baris `uji` di tabel `pengaturan`, jadi ikut tersinkron.
+- Layar khusus HP bisa dilihat di laptop dengan `?hp=1` di alamat, hanya di `npm run dev`.
+- APK-nya ditandatangani dengan kunci debug di `%USERPROFILE%\.android`. Kalau kunci itu hilang, app di HP harus dihapus dulu sebelum versi baru bisa dipasang.
+
+## Mencoba tampilan tanpa server
+
+- Akun percobaan ada di `.env.development`. Yang satu berisi contoh dari brief, yang satu kosong. Akun ini tidak ikut ke hasil build, dan datanya tidak dikirim ke mana pun.
+- `?waktu=2027-01-04T19:40` di alamat mengganti jam app, untuk mencoba hari dan suasana lain. Hanya berlaku di `npm run dev`.

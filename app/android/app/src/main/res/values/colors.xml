@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sama dengan warna todu-dasar-hutan di tema.css, supaya layar pembuka menyatu dengan latar app. -->
+    <color name="todu_hutan">#1B2A25</color>
+    <color name="todu_hijau">#3E7663</color>
+</resources>

@@ -1,0 +1,9 @@
+{
+  "appId": "app.todu",
+  "appName": "Todu",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#1B2A25" },
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}
