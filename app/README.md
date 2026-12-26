@@ -104,7 +104,8 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 
 - `npm run build:web` menghasilkan `web/.vercel/output`, mengikuti bentuk "Build Output" Vercel. Yang diunggah hanya hasil jadinya, tanpa kode sumber. Build-nya berhenti kalau `.env` kosong atau ada kunci rahasia yang ikut.
 - `npm run coba:web` membukanya di <http://localhost:5190> dengan aturan server yang sama seperti di Vercel.
-- `npm run pasang:web` membangun lalu memasangnya. Sekali saja sebelumnya: `npx vercel login`.
+- Alamatnya <https://todu-iota.vercel.app>, projek `todu` di Vercel.
+- `npm run pasang:web` membangun lalu memasang versi barunya ke alamat itu. Kalau folder `web` pernah terhapus, sambungkan lagi dulu: `npx vercel login`, lalu `npx vercel link --project todu --cwd web`.
 - **Tanpa internet:** `src/sw.js` menyimpan semua berkasnya (sekitar 3 MB) sejak pertama dibuka. Halamannya tetap diambil dari internet dulu, jadi versi baru langsung terpakai. Kalau 3 detik tidak dijawab, yang tersimpan yang dibuka. Data pengguna tidak lewat sini, karena sudah ada di perangkat.
 - Pengaturan servernya (kode hanya boleh dari alamat sendiri, tidak muncul di pencarian, lama simpan berkas) ada di `vite.web.ts`.
 - Semua itu hanya aktif di `--mode web`, jadi app Android tidak berubah.
