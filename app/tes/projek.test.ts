@@ -69,6 +69,13 @@ describe('membagi langkah', () => {
     expect(h.tanggal.every(t => t >= '2027-01-05' && t <= '2027-01-07')).toBe(true);
   });
 
+  it('tanpa kapasitas sama sekali, langkahnya disebar ke semua hari kerja dan tidak menumpuk di hari terakhir', () => {
+    const hari = ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09'], penuh = data({ kesibukan: hari.map(id => ({ id, nilai: 'padat' })), tugas: hari.map(t => tugas(t)) });
+    const h = bagiLangkah(penuh, Array.from({ length: 10 }, () => ({ ukuran: 1 as const, anggota: null })), '2027-01-11', '2027-01-04');
+    expect([h.butuh, h.tersedia]).toEqual([10, 0]);
+    expect(h.tanggal).toEqual(hari.flatMap(t => [t, t]));
+  });
+
   it('deadline besok atau hari ini tidak membuat tanggal yang sudah lewat', () => {
     for (const d of ['2027-01-04', '2027-01-05']) expect(bagiLangkah(data(), RKPL, d, '2027-01-04')).toMatchObject({ tersedia: 0, tanggal: RKPL.map(() => '2027-01-04') });
     // Deadline Senin, jadi hanya tersisa hari Minggu.

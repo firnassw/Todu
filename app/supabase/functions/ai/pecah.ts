@@ -9,7 +9,8 @@ export const POIN: Record<Ukuran, number> = { kecil: 1, sedang: 2, besar: 3 };
 
 /** Tiga hal yang boleh ditanyakan, sesuai layar Pertanyaan. */
 export type Pertanyaan = 'progres' | 'kelompok' | 'dikumpulkan';
-export type Berkas = { mime: string; /** base64 */ data: string };
+/** data: isinya dalam base64. uri: alamat berkas yang sudah diunggah ke Gemini. */
+export type Berkas = { mime: string } & ({ data: string } | { uri: string });
 export type Jawaban = { progres?: string; /** Nama teman sekelompok. Kosong berarti sendiri. */ teman?: string[]; bagianku?: string; dikumpulkan?: string[] };
 /** poin: kapasitas sampai deadline. kebiasaan: ringkasan jenis langkah yang sering telat atau dihapus. */
 export type Masukan = { nama: string; soal?: string; berkas?: Berkas[]; jawaban?: Jawaban; poin?: number; kebiasaan?: string };
@@ -20,8 +21,10 @@ export type HasilBaca = { dikumpulkan: string[]; belumJelas: Pertanyaan[] };
 
 /** Dari yang paling pintar. Kalau yang satu sedang penuh, dipakai berikutnya, karena di paket gratis itu sering terjadi. */
 export const MODEL = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
-/** Lama menunggu satu jawaban. Soal yang panjang biasanya selesai dalam 20 sampai 40 detik. */
-const PALING_LAMA = 90_000;
+/** Untuk membaca soal dan memecah satu langkah, supaya jatah model terbaik disimpan untuk menyusun projek. */
+export const MODEL_RINGAN = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+/** Lama menunggu satu jawaban. Soal yang panjang biasanya selesai dalam 30 sampai 70 detik. Lebih dari ini, model lain dicoba selagi waktunya masih ada. */
+const PALING_LAMA = 75_000;
 export const ALAMAT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const SAYA = 'saya';
 
@@ -48,7 +51,8 @@ Pecah projeknya menjadi langkah kecil. Kerjakan berurutan:
    - benda yang dikumpulkan, misalnya "Laporan";
    - syarat berkas dan isinya, misalnya "Maksimal 10 halaman", "Pakai template panitia", "Minimal 5 tabel";
    - tiap kriteria penilaian beserta bobotnya kalau ada, misalnya "Analisis masalah (25%)";
-   - pertanyaan yang harus dijawab, kalau soalnya berupa kasus.
+   - pertanyaan yang harus dijawab, kalau soalnya berupa kasus;
+   - larangan dan aturan isi, misalnya "Asumsi harus diberi alasan" atau "Tidak boleh plagiat". Yang seperti ini biasanya dibantu langkah cek ulang.
    Batas berupa angka ditulis persis seperti di soal dan jadi butir sendiri. Contoh: "Maksimal 1 slide di luar sampul". Cari juga di bagian kecil seperti ketentuan berkas. Langkahnya tidak boleh melanggar batas itu: kalau hanya boleh 1 slide, jangan menyuruh membuat beberapa slide.
 2. Bayangkan hasil akhirnya sudah jadi, lalu susun langkahnya mundur sampai ke langkah pertama.
 3. Tulis langkahnya maju, dikelompokkan dalam 3 sampai 5 tahap.
@@ -69,6 +73,14 @@ Aturan langkah:
 Nama tahap satu sampai tiga kata, misalnya "Rencana", "Cari bahan", "Bangun", "Selesaikan".
 Pakai istilah dari soalnya, supaya langkahnya terasa untuk projek ini, bukan untuk projek apa saja.`;
 
+export const INSTRUKSI_PECAH = `${DASAR}
+
+Satu langkah projek terasa terlalu besar untuk sekali duduk. Pecah langkah itu saja menjadi 3 sampai 5 langkah yang lebih kecil dan berurutan.
+- Diawali kata kerja perintah, dan jelas kapan selesainya. Benar: "Buat form pemesanan". Salah: "Mulai mengerjakan", "Pembuatan form".
+- Kalau semua bagiannya selesai, langkah asalnya selesai. Jangan menambah pekerjaan di luar langkah itu, dan jangan mengulang langkah lain di projeknya.
+- Ukuran: "kecil" sampai 1 jam, "sedang" 1 sampai 2 jam. Sebisa mungkin semuanya "kecil".
+- Paling panjang 60 huruf. Jangan menulis tanggal atau hari.`;
+
 /* Permintaan */
 
 const TEKS = { type: 'string' };
@@ -86,7 +98,9 @@ const skemaSusun = (oleh: string[]) => ({
   },
 });
 
-type Isi = { type: 'text'; text: string } | { type: 'document' | 'image'; data: string; mime_type: string };
+const SKEMA_PECAH = { type: 'object', required: ['langkah'], properties: { langkah: { type: 'array', minItems: 3, maxItems: 5, items: { type: 'object', required: ['nama', 'ukuran'], properties: { nama: TEKS, ukuran: { type: 'string', enum: ['kecil', 'sedang'] } } } } } };
+
+type Isi = { type: 'text'; text: string } | ({ type: 'document' | 'image'; mime_type: string } & ({ data: string } | { uri: string }));
 
 /** Nomor telepon dibuang dari tulisan sebelum dikirim. Yang ada di PDF dan foto tidak bisa, jadi app memperingatkannya sebelum unggah. */
 export const tanpaNomor = (teks: string) => teks.replace(/(?<![\d.])(?:\+?62[\s.-]?|0)8\d(?:[\s.-]?\d){7,11}(?!\d)/g, '[nomor dihapus]');
@@ -96,11 +110,13 @@ function bahan({ nama, soal, berkas = [], jawaban = {}, poin, kebiasaan }: Masuk
   const baris = [
     `Nama projek: ${nama}`, soal?.trim() && `Soal atau cerita:\n${tanpaNomor(soal.trim())}`, berkas.length > 0 && 'Soalnya ada di berkas terlampir.',
     progres && `Sudah sampai mana: ${progres}`, teman && (teman.length ? `Berkelompok dengan: ${teman.join(', ')}` : 'Dikerjakan sendiri'), bagianku && `Bagian pengguna: ${bagianku}`,
-    dikumpulkan?.length && `Yang harus dikumpulkan: ${dikumpulkan.join(', ')}`,
-    poin !== undefined && `Waktu yang tersedia sampai deadline: ${poin} poin (kecil 1, sedang 2, besar 3). Kalau tidak cukup, ringkas langkahnya tanpa menghilangkan yang dinilai.`,
+    dikumpulkan?.length && `Yang harus dikumpulkan: ${dikumpulkan.join(', ')}. Tulis semuanya di "dikumpulkan" dengan nama yang sama.`,
+    // Angka yang terlalu kecil membuat langkahnya diringkas sampai tidak berguna, jadi cukup disebut sempit. App tetap memberi tahu kekurangannya di draf.
+    poin !== undefined && (poin >= 15 ? `Waktu yang tersedia sampai deadline: ${poin} poin (kecil 1, sedang 2, besar 3). Usahakan jumlah poin langkahnya tidak lebih dari itu.`
+      : 'Waktunya sempit. Tulis 8 sampai 12 langkah yang paling menentukan nilainya, dan tetap sebutkan benda atau topik dari soalnya di tiap langkah.'),
     kebiasaan && `Kebiasaan pengguna: ${kebiasaan}`,
   ];
-  return [...berkas.map((b): Isi => ({ type: b.mime === 'application/pdf' ? 'document' : 'image', data: b.data, mime_type: b.mime })), { type: 'text', text: baris.filter(Boolean).join('\n\n') }];
+  return [...berkas.map(({ mime, ...isi }): Isi => ({ type: mime === 'application/pdf' ? 'document' : 'image', ...isi, mime_type: mime })), { type: 'text', text: baris.filter(Boolean).join('\n\n') }];
 }
 
 const permintaan = (instruksi: string, input: Isi[], skema: object, berpikir: string) => ({
@@ -119,9 +135,19 @@ export function permintaanSusun(m: Masukan, perbaiki?: { hasil: HasilAi; masalah
   return permintaan(INSTRUKSI_SUSUN, input, skemaSusun([SAYA, ...(m.jawaban?.teman ?? [])]), 'medium');
 }
 
+/** lain: langkah lain di projek yang sama, supaya tidak ditulis dua kali. */
+export type LangkahBesar = { projek: string; tahap: string; langkah: string; ukuran: Ukuran; lain: string[] };
+export type Pecahan = { nama: string; ukuran: Ukuran };
+
+export function permintaanPecah({ projek, tahap, langkah, ukuran, lain }: LangkahBesar, perbaiki?: { hasil: Pecahan[]; masalah: string[] }) {
+  const teks = [`Projek: ${projek}`, `Tahap: ${tahap}`, `Langkah yang dipecah: ${langkah} (${ukuran})`, lain.length > 0 && `Langkah lain di projek ini:\n${lain.map(l => `- ${l}`).join('\n')}`, perbaiki && `Ini hasilmu sebelumnya:\n${JSON.stringify(perbaiki.hasil)}\n\nPerbaiki hal berikut:\n${perbaiki.masalah.map(x => `- ${x}`).join('\n')}`];
+  return permintaan(INSTRUKSI_PECAH, [{ type: 'text', text: teks.filter(Boolean).join('\n\n') }], SKEMA_PECAH, 'low');
+}
+
 /* Memanggil Gemini */
 
-export type JenisGagal = 'key-salah' | 'jatah-habis' | 'sibuk' | 'ditolak' | 'rusak';
+/** berkas: soal yang diunggah sudah tidak ada atau tidak bisa dibaca Gemini. */
+export type JenisGagal = 'key-kosong' | 'key-salah' | 'jatah-habis' | 'sibuk' | 'ditolak' | 'rusak' | 'berkas';
 export class GagalAi extends Error {
   jenis: JenisGagal;
   /** Berapa detik lagi boleh dicoba, kalau Gemini menyebutnya. */
@@ -129,7 +155,7 @@ export class GagalAi extends Error {
   constructor(jenis: JenisGagal, pesan: string, tunggu = 0) { super(pesan); this.jenis = jenis; this.tunggu = tunggu; }
 }
 
-function jenisGagal(status: number, kode: string, tunggu = 0): JenisGagal {
+export function jenisGagal(status: number, kode: string, tunggu = 0): JenisGagal {
   if (status === 401 || status === 403 || /^(?:authentication|permission_denied|API_KEY_\w+)$/.test(kode)) return 'key-salah';
   if (status === 402 || /quota_exceeded|PerDay/.test(kode) || (status === 429 && tunggu >= HABIS)) return 'jatah-habis';
   if (status === 429 || status === 408 || status >= 500) return 'sibuk';
@@ -144,7 +170,7 @@ type Galat = { code?: string | number; message?: string; status?: string; detail
  * Galat datang dalam dua bentuk: {error: {code: "quota_exceeded"}} dari Interactions API, dan [{error: {code: 400, details}}]
  * dari gerbang Google di depannya, misalnya untuk key yang salah.
  */
-function bacaGalat(j: unknown): { kode: string; pesan?: string } {
+export function bacaGalat(j: unknown): { kode: string; pesan?: string } {
   const e = ((Array.isArray(j) ? j[0] : j) as { error?: Galat } | null)?.error;
   const rinci = e?.details?.flatMap(d => [d.reason, ...(d.violations ?? []).map(v => v.quotaId)]).filter(Boolean).join(' ');
   return { kode: typeof e?.code === 'string' ? e.code : rinci || e?.status || '', pesan: e?.message };
@@ -162,7 +188,7 @@ export function bacaJawaban(j: JawabanGemini): unknown {
 
 export type Panggil = (p: Permintaan) => Promise<unknown>;
 
-type Pilihan = { model?: string[]; /** Dipanggil tiap ada jawaban. */ dijawab?: (model: string, token: number) => void; ambil?: typeof fetch; tunda?: (ms: number) => Promise<unknown> };
+type Pilihan = { model?: string[]; /** Dipanggil tiap ada jawaban. */ dijawab?: (model: string, token: number) => void; ambil?: typeof fetch; tunda?: (ms: number) => Promise<unknown>; /** Batas waktu semua panggilan (Date.now), karena fungsi server dihentikan setelah 150 detik. */ sampai?: number };
 
 /** Model yang harus ditunggu lebih lama dari ini dianggap habis untuk hari ini. */
 const HABIS = 600;
@@ -172,7 +198,7 @@ const HABIS = 600;
  * Karena itu model yang penuh ditaruh paling belakang, dan yang jatahnya habis tidak dicoba lagi.
  * Kalau semuanya penuh, daftarnya diulang sekali setelah jeda. Kesalahan lain langsung dilaporkan.
  */
-export const pemanggil = (kunci: string, { model = MODEL, dijawab, ambil = fetch, tunda = ms => new Promise(r => setTimeout(r, ms)) }: Pilihan = {}): Panggil => {
+export const pemanggil = (kunci: string, { model = MODEL, dijawab, ambil = fetch, tunda = ms => new Promise(r => setTimeout(r, ms)), sampai = Infinity }: Pilihan = {}): Panggil => {
   const bolehLagi = new Map<string, number>(), tunggu = (m: string) => Math.max(0, ((bolehLagi.get(m) ?? 0) - Date.now()) / 1000);
   return async p => {
     let terakhir = new GagalAi('jatah-habis', 'Jatah semua model habis');
@@ -180,8 +206,11 @@ export const pemanggil = (kunci: string, { model = MODEL, dijawab, ambil = fetch
       const siap = model.filter(m => tunggu(m) < HABIS).sort((a, b) => Number(tunggu(a) > 0) - Number(tunggu(b) > 0));
       if (putaran && siap.length) await tunda(8000);
       for (const dipakai of siap) {
+        const sisa = sampai - Date.now();
+        // Sisa waktu yang terlalu pendek hanya membuang jatah.
+        if (sisa < 10_000) throw terakhir.jenis === 'sibuk' ? terakhir : new GagalAi('sibuk', 'Waktunya habis');
         try {
-          const r = await ambil(ALAMAT, { method: 'POST', headers: { 'x-goog-api-key': kunci, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' }, body: JSON.stringify({ ...p, model: dipakai }), signal: AbortSignal.timeout(PALING_LAMA) });
+          const r = await ambil(ALAMAT, { method: 'POST', headers: { 'x-goog-api-key': kunci, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' }, body: JSON.stringify({ ...p, model: dipakai }), signal: AbortSignal.timeout(Math.min(PALING_LAMA, sisa)) });
           const j = (await r.json().catch(() => ({}))) as JawabanGemini;
           if (!r.ok) { const { kode, pesan } = bacaGalat(j), detik = Number(r.headers.get('retry-after')) || 0; throw new GagalAi(jenisGagal(r.status, kode, detik), pesan ?? `Gemini menjawab ${r.status}`, detik); }
           const isi = bacaJawaban(j);
@@ -228,24 +257,33 @@ const MENGUJI = /^(?:uji|tes|coba|cek|periksa|baca ulang|revisi|perbaiki|latih|s
 /** "Kumpulkan data" adalah mencari bahan, bukan menyerahkan projek. */
 const MENYERAHKAN = /kumpul(?!kan\s+(?:data|bahan|referensi|sumber|materi|literatur|informasi|bukti|jurnal|artikel|foto|gambar))|unggah|upload|kirim|serahkan|presentasikan|demokan/i;
 
+const catat = (masalah: string[], kena: { nama: string }[], pesan: string) => { if (kena.length) masalah.push(`${kena.map(l => `"${l.nama}"`).join(', ')} ${pesan}`); };
+
+/** Aturan nama yang berlaku untuk semua langkah. */
+function periksaNama(semua: { nama: string }[]) {
+  const masalah: string[] = [];
+  catat(masalah, semua.filter(l => BUKAN_PERINTAH.test(l.nama)), 'harus diawali kata kerja perintah.');
+  catat(masalah, semua.filter(l => TERLALU_UMUM.test(l.nama)), 'terlalu umum. Sebutkan apa yang jadi saat selesai.');
+  catat(masalah, semua.filter(l => WAKTU.test(l.nama)), 'memuat waktu. Hapus waktunya.');
+  catat(masalah, semua.filter(l => l.nama.length > 70), 'terlalu panjang. Paling panjang 60 huruf.');
+  catat(masalah, semua.filter((l, n) => semua.findIndex(x => x.nama.toLowerCase() === l.nama.toLowerCase()) !== n), 'ditulis lebih dari sekali.');
+  return masalah;
+}
+
 /** Yang masih melanggar aturan, ditulis sebagai perintah perbaikan untuk Gemini. Kosong berarti sudah baik. */
 export function periksa({ dikumpulkan, tahap }: HasilAi, m: Masukan): string[] {
-  const semua = tahap.flatMap(t => t.langkah), masalah: string[] = [], sebut = (l: LangkahAi) => `"${l.nama}"`;
-  const catat = (kena: LangkahAi[], pesan: string) => { if (kena.length) masalah.push(`${kena.map(sebut).join(', ')} ${pesan}`); };
+  const semua = tahap.flatMap(t => t.langkah), masalah: string[] = [];
   const tanpaLangkah = dikumpulkan.filter((_, n) => !semua.some(l => l.untuk.includes(n + 1)));
   if (tanpaLangkah.length) masalah.push(`Belum ada langkah untuk ${tanpaLangkah.map(d => `"${d}"`).join(', ')}.`);
   for (const d of m.jawaban?.dikumpulkan ?? []) if (!dikumpulkan.some(x => x.toLowerCase().includes(d.toLowerCase()))) masalah.push(`"${d}" harus dikumpulkan, tetapi belum ada di daftar "dikumpulkan".`);
-  catat(semua.filter(l => BUKAN_PERINTAH.test(l.nama)), 'harus diawali kata kerja perintah.');
-  catat(semua.filter(l => TERLALU_UMUM.test(l.nama)), 'terlalu umum. Sebutkan apa yang jadi saat selesai.');
-  catat(semua.filter(l => WAKTU.test(l.nama)), 'memuat waktu. Hapus waktunya.');
-  catat(semua.filter(l => l.nama.length > 70), 'terlalu panjang. Paling panjang 60 huruf.');
-  catat(semua.filter((l, n) => semua.findIndex(x => x.nama.toLowerCase() === l.nama.toLowerCase()) !== n), 'ditulis lebih dari sekali.');
-  if (semua[0].ukuran !== 'kecil') masalah.push(`Langkah pertama harus ringan. ${sebut(semua[0])} masih ${semua[0].ukuran}.`);
+  masalah.push(...periksaNama(semua));
+  if (semua[0].ukuran !== 'kecil') masalah.push(`Langkah pertama harus ringan. "${semua[0].nama}" masih ${semua[0].ukuran}.`);
   const menguji = semua.filter(l => MENGUJI.test(l.nama)), menyerahkan = semua.filter(l => MENYERAHKAN.test(l.nama));
-  catat(menguji.filter(l => menyerahkan.includes(l)), 'memuat dua pekerjaan. Pisahkan cek ulang dan pengumpulannya.');
+  catat(masalah, menguji.filter(l => menyerahkan.includes(l)), 'memuat dua pekerjaan. Pisahkan cek ulang dan pengumpulannya.');
   if (!menguji.length) masalah.push('Belum ada langkah untuk uji coba atau revisi.');
   if (!menyerahkan.length) masalah.push('Belum ada langkah untuk mengumpulkan.');
-  if (semua.length < 7) masalah.push(`Baru ${semua.length} langkah, terlalu sedikit. Pecah lagi, dan sebutkan benda atau topik dari soalnya di tiap langkah.`);
+  // Projek yang sudah berjalan memang tinggal sedikit langkahnya.
+  if (semua.length < (/^(?:sebagian|hampir)/i.test(m.jawaban?.progres ?? '') ? 3 : 7)) masalah.push(`Baru ${semua.length} langkah, terlalu sedikit. Pecah lagi, dan sebutkan benda atau topik dari soalnya di tiap langkah.`);
   if (semua.length > 30) masalah.push('Langkahnya terlalu banyak. Gabungkan yang berdekatan, paling banyak 30.');
   if (m.jawaban?.bagianku && !semua.some(l => l.oleh === SAYA)) masalah.push(`Belum ada langkah untuk "${SAYA}", padahal bagiannya "${m.jawaban.bagianku}".`);
   return masalah;
@@ -258,13 +296,27 @@ export async function bacaSoal(m: Masukan, panggil: Panggil): Promise<HasilBaca>
 }
 
 /** Kalau hasilnya belum memenuhi aturan, Gemini diminta memperbaiki sekali. Yang dipakai yang masalahnya paling sedikit. */
-export async function susunLangkah(m: Masukan, panggil: Panggil) {
-  const hasil = rapikanHasil(await panggil(permintaanSusun(m)), m), masalah = periksa(hasil, m);
+async function denganPerbaikan<T>(minta: (perbaiki?: { hasil: T; masalah: string[] }) => Promise<T>, cek: (hasil: T) => string[]) {
+  const hasil = await minta(), masalah = cek(hasil);
   if (!masalah.length) return { hasil, masalah, sebelum: [] as string[] };
   try {
-    const kedua = rapikanHasil(await panggil(permintaanSusun(m, { hasil, masalah })), m), sisa = periksa(kedua, m);
+    const kedua = await minta({ hasil, masalah }), sisa = cek(kedua);
     if (sisa.length <= masalah.length) return { hasil: kedua, masalah: sisa, sebelum: masalah };
   } catch (e) { if (!(e instanceof GagalAi)) throw e; }
   // Perbaikan yang gagal tidak membuang draf pertama, karena drafnya tetap dicek pengguna.
   return { hasil, masalah, sebelum: masalah };
 }
+
+export const susunLangkah = (m: Masukan, panggil: Panggil) => denganPerbaikan<HasilAi>(async p => rapikanHasil(await panggil(permintaanSusun(m, p)), m), hasil => periksa(hasil, m));
+
+export const pecahLangkah = (l: LangkahBesar, panggil: Panggil) => denganPerbaikan<Pecahan[]>(async p => {
+  const v = (await panggil(permintaanPecah(l, p))) as { langkah?: Partial<Pecahan>[] } | null;
+  const hasil = (Array.isArray(v?.langkah) ? v.langkah : []).slice(0, 5).map((x): Pecahan => ({ nama: teksRapi(x?.nama).replace(/[.]+$/, ''), ukuran: x?.ukuran === 'sedang' ? 'sedang' : 'kecil' })).filter(x => x.nama);
+  if (hasil.length < 2) throw new GagalAi('rusak', 'Gemini tidak memberi langkah');
+  return hasil;
+}, hasil => {
+  const masalah = periksaNama(hasil), lain = new Set([l.langkah, ...l.lain].map(x => x.toLowerCase()));
+  catat(masalah, hasil.filter(x => lain.has(x.nama.toLowerCase())), 'sudah ada di projeknya.');
+  if (hasil.length < 3) masalah.push('Pecah menjadi paling sedikit 3 langkah.');
+  return masalah;
+});

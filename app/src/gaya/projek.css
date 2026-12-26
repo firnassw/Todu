@@ -53,13 +53,43 @@
 .dikerjakan .tombol { max-width: 160px; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; }
 .hapus-lembar { position: absolute; right: 20px; top: 32px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--todu-isi-alas); }
 
-:is(.isian-kotak, .baris-draf, .pilih-deadline[aria-pressed='true'], .hapus-lembar) .ikon [fill-opacity] { fill: #fff; fill-opacity: 1; }
+:is(.isian-kotak, .baris-draf, .zona, .pilih-deadline[aria-pressed='true'], .hapus-lembar) .ikon [fill-opacity] { fill: #fff; fill-opacity: 1; }
 .buat-projek .bulatan-deadline .ikon svg * { vector-effect: non-scaling-stroke; }
 
 /* Jenis projek yang dipilih mendapat batu centang di kanan atas, sama seperti ukuran langkah. */
 .buat-projek [aria-pressed='true'] .bulatan-deadline::after { content: ''; position: absolute; right: 0; top: 3px; width: 29px; height: 25px; background: url(../aset/batu3d/mini-beres.webp) center / 100% 100% no-repeat; }
 
+/* Soal untuk AI: zona seret di laptop, kotak cerita, dan nama file yang panjang */
+.nama-file { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zona { display: flex; align-items: center; gap: 18px; width: calc(100% - 28px); margin: 8px 14px 0; padding: 18px 20px; border: 1.5px dashed rgb(23 35 31 / .45); border-radius: 20px; text-align: left; background: var(--todu-isi-alas); }
+.zona .isi-baris small { display: block; margin-top: 2px; }
+.isian-cerita { width: calc(100% - 28px); height: 154px; margin: 6px 14px 14px; }
+.zona + .isian-cerita { margin-top: 10px; }
+.ingat { display: flex; align-items: center; gap: 10px; padding: 14px 20px 2px; font-size: 14px; letter-spacing: 0; font-weight: var(--biasa); line-height: 19px; color: var(--todu-isi-kedua); }
+
+/* Pertanyaan dan proses AI */
+.tanya-ai .bulatan-deadline :is(.batu, .tumpukan) { width: 52px; height: 52px; }
+.tanya-ai .pilih-deadline > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.proses-ai { margin: 0; padding: 0; list-style: none; }
+.proses-ai li { display: flex; align-items: center; gap: 14px; height: 48px; }
+.proses-ai .nanti { color: var(--todu-isi-kedua); }
+.proses-ai [aria-current] .batu-kecil { animation: berpikir 1.4s ease-in-out infinite; }
+.memecah { display: grid; place-items: center; height: 148px; }
+.memecah .batu { width: 76px; height: 76px; animation: berpikir 1.4s ease-in-out infinite; }
+@keyframes berpikir { 50% { transform: translateY(-4px) rotate(-3deg); } }
+.daftar-pecah { margin: 8px -10px 0; padding: 0; list-style: none; }
+.daftar-pecah .baris-draf { padding: 7px 10px; }
+.kartu-ket .aksi a.tombol, .lembar .aksi a.tombol { display: grid; place-items: center; }
+.kabar-ai .aksi { gap: 8px; margin-top: 18px; }
+.kabar-ai .aksi .tombol { flex: 1; }
+
 @media (max-width: 1023px) {
+  .siap-dipakai.kabar-ai .dulu { margin-top: 2px; }
+  .buat-projek .aksi-layar .tombol-kaca:not(.hanya-laptop) { display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; font-size: 15px; white-space: nowrap; }
+  .isian-cerita { height: 132px; margin-bottom: 0; }
+  .ingat { padding-bottom: 10px; }
+  .buat-projek .aksi-layar .tombol-kaca:disabled { opacity: .5; }
+  .tanya-ai .enam-hari { margin-top: 24px; }
   .di-projek > .kepala { display: none; }
   .kepala-projek { justify-content: space-between; }
   .kepala-projek .chip-singkatan { padding: 0 16px 0 12px; }

@@ -29,8 +29,8 @@ export type Tugas = Baris & { nama: string; matkulId: string | null; tanggal: Ta
 export type Kemunculan = Baris & { tugasId: string; tanggal: Tanggal; selesaiPada: number | null; dilewati: boolean; pindah: Tanggal | null; sudahDitanya: boolean };
 /** Hari tanpa kelas. Libur satu tanggal, minggu ujian satu rentang. */
 export type HariLibur = Baris & { jenis: 'libur' | 'ujian'; nama: string; dari: Tanggal; sampai: Tanggal };
-/** Satu baris untuk tiap bagian: "utama" berisi suasana, lalu "semester", "spada", "panduan", "notifikasi", dan "uji" (uji notifikasi). */
-export type Pengaturan = Baris & Partial<AturNotifikasi> & { suasana?: Suasana; mulai?: Tanggal; akhir?: Tanggal; spada?: string; langkah?: number; selesai?: boolean; uji?: Uji };
+/** Satu baris untuk tiap bagian: "utama" berisi suasana, lalu "semester", "spada", "panduan", "notifikasi", "uji" (uji notifikasi), dan "ai". kunciAi: 4 karakter terakhir API key, key-nya sendiri hanya ada di server. */
+export type Pengaturan = Baris & Partial<AturNotifikasi> & { suasana?: Suasana; mulai?: Tanggal; akhir?: Tanggal; spada?: string; langkah?: number; selesai?: boolean; uji?: Uji; kunciAi?: string };
 
 /** Catatan sinkron di perangkat ini, tidak ikut dikirim. */
 export type CatatanSinkron = { id: 'utama'; sampai: string | null; jenis: string };
@@ -105,7 +105,7 @@ export async function bacaSemua(db: DbTodu) {
   const atur = (id: string) => pengaturan.find(p => p.id === id), semester = atur('semester'), panduan = atur('panduan'), notif = atur('notifikasi');
   return {
     matkul, jadwal, pertemuan, kesibukan, projek, langkah, tugas, kemunculan,
-    suasana: atur('utama')?.suasana ?? ('otomatis' as Suasana), spada: atur('spada')?.spada ?? '',
+    suasana: atur('utama')?.suasana ?? ('otomatis' as Suasana), spada: atur('spada')?.spada ?? '', kunciAi: atur('ai')?.kunciAi ?? '',
     kalender: { mulai: semester?.mulai ?? null, akhir: semester?.akhir ?? null, libur }, akhirSemester: semester?.akhir ?? null,
     panduan: panduan ? { langkah: panduan.langkah ?? 0, selesai: !!panduan.selesai } : null, uji: atur('uji')?.uji ?? null,
     notifikasi: { pagi: notif?.pagi ?? NOTIFIKASI_AWAL.pagi, malam: notif?.malam ?? NOTIFIKASI_AWAL.malam, mati: notif?.mati ?? [] } as AturNotifikasi, pernahSinkron: !!catatan,

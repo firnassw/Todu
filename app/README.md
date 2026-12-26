@@ -63,7 +63,7 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 ## Panduan awal dan Pengaturan
 
 - Panduan ada di `#/panduan/1` sampai `#/panduan/5`. Di laptop, akun yang masih kosong langsung dibawa ke sana, dan panduan yang belum selesai dilanjutkan. Di HP, panduan dibuka dari tombol "Mulai panduan" di Hari ini.
-- Langkah 6 (API key Gemini) dan 7 (izin notifikasi) menyusul bersama fiturnya. Tambahkan ke `LANGKAH_PANDUAN` di `layar/Panduan.tsx`.
+- Langkah 6 mengisi API key Gemini, dan langkah 7 (izin notifikasi) hanya ada di HP. Daftarnya di `LANGKAH_PANDUAN`, `layar/Panduan.tsx`.
 - Tabel `pengaturan` berisi baris `utama` (suasana), `semester`, `spada`, dan `panduan`. Dipisah supaya perubahan di dua perangkat tidak saling menimpa.
 - Libur dan minggu ujian ada di tabel `libur`. Alasan sebuah tanggal tidak ada kelas dihitung di `hariTutup()` di `aturan/kelas.ts`.
 - Alamat SPADA hanya dicek bisa dibuka atau tidak. Kata sandinya tidak pernah diminta.
@@ -88,7 +88,12 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 
 ## AI pemecah projek
 
-- Instruksi, bentuk jawaban, dan pemeriksanya ada di `supabase/functions/pecah/pecah.ts`. Berkas yang sama dipakai alat uji di laptop, dan nanti Edge Function di server.
+- Instruksi, bentuk jawaban, dan pemeriksanya ada di `supabase/functions/ai/pecah.ts`. Berkas yang sama dipakai Edge Function `ai`, alat uji di laptop, dan server dev.
+- **Server:** `supabase/functions/ai` (`index.ts` hanya sambungan ke Supabase, aturannya di `layanan.ts`). Setelah mengubah isinya, fungsinya harus dipasang ulang. Loginnya diperiksa di dalam fungsi, jadi `verify_jwt` dimatikan.
+- **API key** tiap pengguna ada di Supabase Vault, lewat fungsi database `kunci_ai` (`supabase/kunci-ai.sql`) yang hanya bisa dipanggil server. App hanya menyimpan 4 karakter terakhirnya. Key yang dihapus masih bisa dipulihkan 30 detik, lalu hilang dari Vault.
+- **Soal** diunggah app langsung ke Gemini satu kali, lewat alamat yang diminta server dan tidak memuat key. Setelah projeknya disimpan atau dibatalkan, soalnya dihapus. Yang gagal dihapus akan hilang sendiri dalam 48 jam.
+- **Yang tidak dikirim:** jadwal kuliah, dan nama teman yang diisi di kolomnya (jadi "Teman 1"). Nama yang ditulis pengguna di dalam cerita atau PDF tetap terkirim, jadi app memperingatkannya.
+- **Akun percobaan** di `npm run dev` memakai layanan yang sama lewat `/ai-coba`, dengan key dari `uji-ai/kunci.txt`. Hanya menerima permintaan dari laptop ini.
 - Memakai Interactions API Gemini, dengan `store: false`. Di paket gratis, isi yang dikirim boleh dipakai Google untuk memperbaiki produknya.
 - **Jatah gratis Gemini 20 permintaan sehari untuk `gemini-3.8-flash`** (dilihat 26 Desember 2026), dan jatahnya dihitung per model. Satu projek memakai 2 sampai 3 permintaan. Model yang penuh atau habis diganti model berikutnya di `MODEL`.
 - Hasil Gemini selalu diperiksa: semua yang dikumpulkan harus punya langkah, diawali kata kerja, tidak memuat waktu, dan langkah pertamanya ringan. Kalau ada yang salah, Gemini diminta memperbaiki sekali.

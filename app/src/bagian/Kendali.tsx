@@ -55,8 +55,8 @@ export const IsianKotak = ({ label, ikon, nilai, ubah, maks, petunjuk }: { label
 );
 
 /** Petunjuk bernomor untuk layar yang meminta menyalin sesuatu. */
-export const TigaLangkah = ({ kelas, isi }: { kelas: string; isi: string[] }) => (
-  <ol className={`langkah ${kelas}`}>{isi.map((l, n) => <li key={l} className="kaca"><span className="nomor"><BatuMini jenis="kuning" /><span>{n + 1}</span></span>{l}</li>)}</ol>
+export const TigaLangkah = ({ kelas, isi }: { kelas: string; isi: ReactNode[] }) => (
+  <ol className={`langkah ${kelas}`}>{isi.map((l, n) => <li key={n} className="kaca"><span className="nomor"><BatuMini jenis="kuning" /><span>{n + 1}</span></span>{l}</li>)}</ol>
 );
 
 export type HariPilihan = { hari: number; muka: Kesibukan; bawah?: string; dipilih: boolean; ini?: boolean; salah?: boolean };

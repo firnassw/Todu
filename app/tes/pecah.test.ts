@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bacaJawaban, bacaSoal, GagalAi, pemanggil, periksa, permintaanSusun, rapikanHasil, susunLangkah, tanpaNomor, type HasilAi, type LangkahAi, type Masukan, type Ukuran } from '../supabase/functions/pecah/pecah';
+import { bacaJawaban, bacaSoal, GagalAi, pemanggil, periksa, permintaanSusun, rapikanHasil, susunLangkah, tanpaNomor, type HasilAi, type LangkahAi, type Masukan, type Ukuran } from '../supabase/functions/ai/pecah';
 
 const M: Masukan = { nama: 'Projek akhir RKPL', soal: 'Bikin web pemesanan. Ada login, 5 tabel, dan fitur pesan. Dikumpulkan bareng laporan dan slide demo.' };
 const l = (nama: string, ukuran: Ukuran = 'sedang', untuk = [1], oleh = 'saya'): LangkahAi => ({ nama, ukuran, untuk, oleh });
@@ -19,6 +19,12 @@ describe('permintaan ke Gemini', () => {
     for (const t of ['Nama projek: Projek akhir RKPL', 'Bikin web pemesanan', 'Belum mulai', 'Berkelompok dengan: Dito', 'Bagian pengguna: Tabel, laporan', '27 poin']) expect(teks).toContain(t);
     expect(p.store).toBe(false);
     expect(JSON.stringify(p.response_format.schema)).toContain('"enum":["saya","Dito"]');
+  });
+
+  it('waktu yang sempit tidak disebut sebagai angka, supaya langkahnya tidak diringkas berlebihan', () => {
+    const isi = (poin: number) => (permintaanSusun({ ...M, poin }).input.at(-1) as { text: string }).text;
+    expect(isi(20)).toContain('20 poin');
+    for (const n of [0, 6]) { expect(isi(n)).toContain('Waktunya sempit'); expect(isi(n)).not.toContain(`${n} poin`); }
   });
 
   it('nomor telepon dibuang dari tulisan, angka lain tetap', () => {

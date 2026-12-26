@@ -41,6 +41,13 @@
 .ket-alamat .tanda + p { margin-top: 6px; }
 .langkah-spada .isian-teks { margin-top: 6px; }
 
+/* API key */
+.langkah a { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.langkah.hanya-hp a { justify-content: space-between; height: 46px; }
+.isian-teks output { flex: 1; min-width: 0; overflow: hidden; font-size: 17px; font-weight: var(--tebal); white-space: nowrap; }
+.rahasia:not(:placeholder-shown) { -webkit-text-security: disc; }
+.layar-kunci .status-projek { margin-top: 18px; }
+
 /* Notifikasi: contohnya memakai warna kartu notifikasi, bukan kaca */
 .kartu-notif { display: flex; gap: 12px; padding: 16px 20px 18px 14px; border-radius: 28px; color: #fff; background: var(--todu-dasar-hutan); animation: naik .25s; }
 .kartu-notif > div { flex: 1; min-width: 0; }
@@ -112,6 +119,7 @@
   .bulatan-atur .batu { width: 42px; height: 42px; }
   .isi-notif { position: absolute; right: var(--tepi); bottom: clamp(24px, 8dvh, 110px); width: var(--kanan); }
   .isi-notif .pil-kelompok { margin: 16px 0 12px; }
+  .kartu-kunci { position: absolute; right: var(--tepi); top: clamp(290px, 48dvh, 600px); width: var(--kanan); }
   .atur > .kartu-ket { position: absolute; right: var(--tepi); top: clamp(300px, 55.5dvh, 660px); width: var(--kanan); padding: 22px 26px 24px; }
   .kartu-atur { position: absolute; right: var(--tepi); bottom: clamp(24px, 5.5dvh, 80px); width: var(--kanan); max-height: calc(100% - 130px); overflow-y: auto; scrollbar-width: thin; }
   .halaman-semester .kartu-isian { overflow-y: auto; }

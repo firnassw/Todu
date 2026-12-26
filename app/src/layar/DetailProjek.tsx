@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { jarakHari, keadaanProjek, ketDeadline, ketLangkah, tahapan, tanggalLangkahBaru, type DataProjek } from '../aturan/projek';
+import { jarakHari, keadaanProjek, ketDeadline, ketLangkah, tahapan, tanggalLangkahBaru } from '../aturan/projek';
 import { tanggalPendek, keDate, type Tanggal } from '../aturan/waktu';
+import { LembarPecah } from '../bagian/BagianAi';
 import { Cincin, JalurBatu, LembarLangkah, LembarUbahProjek, NAMA_UKURAN, PilAksi, PilTahap, StatusProjek, type IsianLangkah } from '../bagian/BagianProjek';
 import { Centang, Ikon, Tanda, TumpukanBatu } from '../bagian/Gambar';
 import { senangkan } from '../bagian/gerak';
@@ -9,11 +10,11 @@ import { Judul } from '../bagian/Judul';
 import { BarisPilih, KepalaIsi } from '../bagian/Kendali';
 import { Lembar } from '../bagian/Lembar';
 import type { IsiPesan } from '../bagian/Rangka';
-import type { DbTodu, Langkah, Projek } from '../data/db';
-import { bagiUlang, hapusLangkah, hapusProjek, tambahLangkah, tandaiSelesai, ubahLangkah, ubahProjek } from '../data/projek';
+import type { DbTodu, Langkah, Projek, SemuaData } from '../data/db';
+import { bagiUlang, hapusLangkah, hapusProjek, pecahLangkah, tambahLangkah, tandaiSelesai, ubahLangkah, ubahProjek } from '../data/projek';
 
-type Props = { data: DataProjek; db: DbTodu; projek: Projek; hariIni: Tanggal; sekarang: () => Date; adaDeadline: Set<Tanggal>; pesan: (p: IsiPesan | null) => void };
-type Buka = { jenis: 'menu' | 'ubah' | 'tambah' } | { jenis: 'pilihan' | 'ubah-langkah'; langkah: Langkah };
+type Props = { data: SemuaData; db: DbTodu; projek: Projek; hariIni: Tanggal; sekarang: () => Date; adaDeadline: Set<Tanggal>; pesan: (p: IsiPesan | null) => void };
+type Buka = { jenis: 'menu' | 'ubah' | 'tambah' } | { jenis: 'pilihan' | 'ubah-langkah' | 'pecah'; langkah: Langkah };
 
 const TAHAP_BARU = 'Langkah';
 
@@ -109,11 +110,14 @@ export function DetailProjek({ data, db, projek: p, hariIni, sekarang, adaDeadli
       {buka?.jenis === 'pilihan' && (
         <Lembar judul={buka.langkah.nama} keterangan={`${NAMA_UKURAN[buka.langkah.ukuran][0]}, ${buka.langkah.ukuran} poin. ${ketLangkah(buka.langkah, hariIni)}.`} tutup={tutup}>
           <div className="pilihan-lembar">
+            {buka.langkah.ukuran > 1 && !buka.langkah.selesaiPada && <BarisPilih terbalik ikon="pecah" warna="biru" isi="Pecah lagi" judul="Dibagi jadi 3 sampai 5 langkah, kamu cek dulu" tekan={() => setBuka({ jenis: 'pecah', langkah: buka.langkah })} />}
             <BarisPilih terbalik ikon="ubah" warna="kuning" isi="Ubah langkah" judul={anggota.length ? 'Nama, ukuran, tanggal, dan anggota' : 'Nama, ukuran, dan tanggal'} tekan={() => setBuka({ jenis: 'ubah-langkah', langkah: buka.langkah })} />
             <BarisPilih terbalik ikon="hapus" warna="oranye" isi="Hapus langkah" judul="Bisa dibatalkan" tekan={async () => { tutup(); pesan({ teks: 'Langkah dihapus', batal: await hapusLangkah(db, buka.langkah.id) }); }} />
           </div>
         </Lembar>
       )}
+      {buka?.jenis === 'pecah' && <LembarPecah data={data} projek={p} langkah={buka.langkah} adaKunci={!!data.kunciAi} hariIni={hariIni} adaDeadline={adaDeadline} tutup={tutup}
+        simpan={async baru => { tutup(); setPilihan(buka.langkah.tahap); pesan({ teks: `Jadi ${baru.length} langkah`, batal: await pecahLangkah(db, data.langkah, buka.langkah, baru) }); }} />}
       {buka?.jenis === 'ubah-langkah' && <LembarLangkah {...lembar} judul="Ubah langkah" keterangan={`${p.nama}, tahap ${buka.langkah.tahap}.`} tombol="Simpan" awal={buka.langkah} hitung={() => buka.langkah.tanggal ?? hariIni}
         simpan={async (isi: IsianLangkah) => { tutup(); pesan({ teks: 'Langkah disimpan', batal: await ubahLangkah(db, buka.langkah.id, { nama: isi.nama, ukuran: isi.ukuran, anggota: isi.anggota, tanggal: isi.tanggal ?? undefined }) }); }} />}
       {buka?.jenis === 'tambah' && (() => {

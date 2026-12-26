@@ -15,11 +15,12 @@ import { useLaptop, type IsiPesan } from '../bagian/Rangka';
 import type { DbTodu, SemuaData } from '../data/db';
 import { catatIzin, diHp, hp, sudahIzin } from '../data/hp';
 import { catatPanduan, simpanSemester, simpanSpada } from '../data/pengaturan';
+import { KartuKunci, useKunci } from './ApiKey';
 import { KartuIzin, useIzin } from './IzinNotifikasi';
 import { CekPretest, JUDUL_PRETEST, TempelJadwal } from './TempelJadwal';
 
-/** Langkah yang mengisi data, jadi cukup dilewati sekali di perangkat mana pun. Langkah API key Gemini menyusul bersama fiturnya. */
-const ISI = ['Tanggal semester', 'Tempel jadwal', 'Cek jadwal dan pre-test', 'Kesibukan per hari', 'Alamat SPADA'];
+/** Langkah yang mengisi data, jadi cukup dilewati sekali di perangkat mana pun. */
+const ISI = ['Tanggal semester', 'Tempel jadwal', 'Cek jadwal dan pre-test', 'Kesibukan per hari', 'Alamat SPADA', 'API key Gemini'];
 /** Izin notifikasi milik tiap HP, jadi langkahnya hanya ada di HP dan tidak ikut tersinkron. */
 export const LANGKAH_PANDUAN = diHp ? [...ISI, 'Izin notifikasi'] : ISI;
 const JUMLAH = LANGKAH_PANDUAN.length;
@@ -28,7 +29,7 @@ export const LANGKAH_NOTIFIKASI = ISI.length + 1;
 /** Langkah yang sudah terisi, dilihat dari datanya. Dipakai di daftar panduan. */
 export const panduanTerisi = (d: SemuaData) => {
   const lewat = d.panduan?.selesai ? ISI.length : d.panduan?.langkah ?? 0;
-  return [!!d.kalender.mulai && !!d.kalender.akhir, d.jadwal.length > 0, d.jadwal.length > 0 && (lewat >= 3 || d.matkul.some(m => m.pretest)), lewat >= 4 || d.kesibukan.some(k => k.id.startsWith('hari-')), !!d.spada, ...(diHp ? [sudahIzin()] : [])];
+  return [!!d.kalender.mulai && !!d.kalender.akhir, d.jadwal.length > 0, d.jadwal.length > 0 && (lewat >= 3 || d.matkul.some(m => m.pretest)), lewat >= 4 || d.kesibukan.some(k => k.id.startsWith('hari-')), !!d.spada, !!d.kunciAi, ...(diHp ? [sudahIzin()] : [])];
 };
 
 /** Alamat langkah yang belum dilewati, atau null kalau panduannya sudah selesai. */
@@ -54,7 +55,7 @@ export function Panduan({ ke, data, db, hariIni, sekarang, pesan }: Props) {
   const lewati = () => maju(n === 2 && !data.jadwal.length ? 3 : n);
   const izinBeres = () => { catatIzin(); location.replace(izinPertama ? '#/hari-ini' : daftar); };
 
-  const kepala = (nomor: number, judul: string, kembali: (() => void) | null = mundur ?? null, lewat: (() => void) | null = nomor > 1 && !selesai ? lewati : null): ReactNode => (
+  const kepala = (nomor: number, judul: string, kembali: (() => void) | null = mundur ?? null, lewat: (() => void) | null = nomor > 1 && !selesai ? lewati : null, cemas = false): ReactNode => (
     <>
       <section className="dulu lanjutan">
         <header className="kepala-isi kepala-panduan">
@@ -65,7 +66,7 @@ export function Panduan({ ke, data, db, hariIni, sekarang, pesan }: Props) {
         </header>
         <Judul>{judul}</Judul>
       </section>
-      <JalanBatu jumlah={JUMLAH} kini={nomor - 1} />
+      <JalanBatu jumlah={JUMLAH} kini={nomor - 1} cemas={cemas} />
     </>
   );
 
@@ -84,6 +85,7 @@ export function Panduan({ ke, data, db, hariIni, sekarang, pesan }: Props) {
     </main>
   );
   if (n === LANGKAH_NOTIFIKASI) return <LangkahNotifikasi kepala={kepala(n, 'Izinkan notifikasi', izinPertama ? null : () => location.replace(daftar), izinPertama ? izinBeres : null)} data={data} db={db} sekarang={sekarang} selesai={izinBeres} />;
+  if (n === 6) return <LangkahKunci kepala={cemas => kepala(6, 'API key Gemini', undefined, undefined, cemas)} db={db} lanjut={() => maju(6)} />;
   return <LangkahSpada kepala={kepala(5, 'Alamat SPADA')} awal={data.spada} lanjut={async alamat => { await simpanSpada(db, alamat); await maju(5); }} />;
 }
 
@@ -151,6 +153,17 @@ export const BulatanTanggal = ({ label, tanggal, dipilih, tekan }: { label: stri
     </button>
   );
 };
+
+function LangkahKunci({ kepala, db, lanjut }: { kepala: (cemas: boolean) => ReactNode; db: DbTodu; lanjut: () => void }) {
+  const isian = useKunci(db, lanjut);
+  return (
+    <main className="atur panduan langkah-spada">
+      {kepala(!!isian.galat)}
+      <KartuKunci isian={isian} ket="Dipakai untuk menyusun projek. Tanpa key, projek tetap bisa disusun dari template." />
+      <AksiLayar teks={isian.sedang ? 'Mengetes' : 'Simpan dan tes'} bisa={isian.bisa} tekan={isian.simpan} />
+    </main>
+  );
+}
 
 function LangkahSpada({ kepala, awal, lanjut }: { kepala: ReactNode; awal: string; lanjut: (alamat: string) => void }) {
   const [teks, setTeks] = useState(awal.replace(/^https:\/\//, '')), url = rapikanLink(teks), isi = ['Buka halaman login SPADA', 'Salin alamatnya'];

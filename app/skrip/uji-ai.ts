@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bacaSoal, GagalAi, INSTRUKSI_BACA, pemanggil, POIN, susunLangkah, type Berkas, type Masukan } from '../supabase/functions/pecah/pecah.ts';
+import { bacaSoal, GagalAi, INSTRUKSI_BACA, pemanggil, POIN, susunLangkah, type Berkas, type Masukan } from '../supabase/functions/ai/pecah.ts';
 
 const FOLDER = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'uji-ai'), SOAL = join(FOLDER, 'soal'), HASIL = join(FOLDER, 'hasil'), KUNCI = join(FOLDER, 'kunci.txt');
 const JENIS: Record<string, string> = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic' };

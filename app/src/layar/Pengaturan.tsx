@@ -14,6 +14,7 @@ import { useLaptop, type IsiPesan } from '../bagian/Rangka';
 import type { DbTodu, HariLibur, SemuaData } from '../data/db';
 import { diHp } from '../data/hp';
 import { hapusLibur, isiCadangan, simpanLibur, simpanSemester, simpanSpada, unduh } from '../data/pengaturan';
+import { ApiKey } from './ApiKey';
 import { IzinNotifikasi } from './IzinNotifikasi';
 import { jumlahNyala, Notifikasi } from './Notifikasi';
 import { BulatanTanggal, LANGKAH_PANDUAN, LembarSemester, lanjutPanduan, panduanTerisi } from './Panduan';
@@ -34,6 +35,7 @@ export function Pengaturan(p: Props) {
   if (p.bagian === 'notifikasi') return p.rinci === 'izin' && diHp
     ? <IzinNotifikasi uji={p.data.uji} db={p.db} sekarang={p.sekarang} kembali={() => { location.hash = '#/pengaturan/notifikasi'; }} pesan={p.pesan} />
     : <Notifikasi data={p.data} db={p.db} sekarang={p.sekarang} kembali={keUtama} pesan={p.pesan} />;
+  if (p.bagian === 'api-key') return <ApiKey data={p.data} db={p.db} kembali={keUtama} pesan={p.pesan} />;
   if (p.bagian === 'panduan') return <DaftarPanduan data={p.data} />;
   return <Utama {...p} />;
 }
@@ -54,6 +56,7 @@ function Utama({ data, db, hariIni, email, keadaan, pilihSuasana, keluar, pesan 
         <a className="pilih-deadline" href="#/pengaturan/semester"><span className="bulatan-deadline kaca"><Alas warna="oranye"><Ikon nama="kalender" ukuran={22} /></Alas><small>{akhir ? `Sampai ${tanggalPendek(keDate(akhir)).slice(4)}` : 'Belum diisi'}</small></span><span>Semester</span></a>
         <a className="pilih-deadline" href="#/pengaturan/kesibukan"><span className="bulatan-deadline kaca"><Batu jenis={padat > 2 ? 'padat' : padat ? 'sedang' : 'longgar'} /><small>{padat} hari padat</small></span><span>Kesibukan</span></a>
         <button type="button" className="pilih-deadline" onClick={() => setBuka('spada')}><span className="bulatan-deadline kaca"><Alas warna="biru"><Ikon nama="tautan" ukuran={22} /></Alas><small>{data.spada ? 'Terisi' : 'Belum diisi'}</small></span><span>Alamat SPADA</span></button>
+        <a className="pilih-deadline" href="#/pengaturan/api-key"><span className="bulatan-deadline kaca"><Alas warna="kuning"><Ikon nama="kunci" ukuran={22} /></Alas><small>{data.kunciAi ? `•••• ${data.kunciAi}` : 'Belum diisi'}</small></span><span>API key Gemini</span></a>
         <button type="button" className="pilih-deadline" onClick={() => setBuka('cadangan')}><span className="bulatan-deadline kaca"><Alas warna="oranye"><Ikon nama="unduh" ukuran={22} /></Alas><small>Unduh</small></span><span>Cadangan data</span></button>
       </div>
       <div className="kartu kaca kartu-atur">

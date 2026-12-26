@@ -10,6 +10,9 @@ import { bisaBatal } from './jadwal';
 export const simpanSemester = (db: DbTodu, isi: { mulai?: Tanggal; akhir?: Tanggal }) => bisaBatal(db, [db.pengaturan], () => taruh(db.pengaturan, 'semester', isi));
 export const simpanSpada = (db: DbTodu, spada: string) => bisaBatal(db, [db.pengaturan], () => taruh(db.pengaturan, 'spada', { spada }));
 
+/** akhir: 4 karakter terakhir key yang tersimpan di server, atau kosong kalau sudah dihapus. */
+export const catatKunci = (db: DbTodu, akhir: string) => taruh(db.pengaturan, 'ai', { kunciAi: akhir });
+
 export const simpanJamNotifikasi = (db: DbTodu, isi: { pagi?: Jam; malam?: Jam }) => bisaBatal(db, [db.pengaturan], () => taruh(db.pengaturan, 'notifikasi', isi));
 
 /** Yang disimpan jenis yang mati, jadi jenis baru di versi berikutnya langsung nyala. */

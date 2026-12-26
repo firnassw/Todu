@@ -258,7 +258,7 @@ Layar yang sudah dibuat: tambah, pilih tanggal, nama kosong, dari WhatsApp (tida
 - Di bawahnya, progres dibandingkan dengan waktu yang sudah berjalan, dihitung dari tanggal langkah pertama sampai deadline.
 - **Tahap** memakai pil yang sama dengan Hari ini, dan hanya langkah dari satu tahap yang tampil.
 - Tumpukan batu di kanan baris menunjukkan ukuran langkah.
-- Menekan langkah membuka lembar pilihan: Pecah lagi, Ubah, Hapus. Pecah lagi untuk langkah sedang dan besar, dan jumlah poin hasilnya sama dengan langkah asalnya.
+- Menekan langkah membuka lembar pilihan: Pecah lagi, Ubah, Hapus. Pecah lagi untuk langkah sedang dan besar. Hasilnya 3 sampai 5 langkah kecil, jadi jumlah poinnya boleh naik.
 - **Tambah dan Ubah langkah** memakai lembar yang sama: nama, ukuran, tanggal, dan siapa yang mengerjakan. Tanggalnya dihitung Todu dan bisa diganti.
 - **Hapus langkah, Hapus projek, dan Tandai selesai** langsung berlaku, dengan Pesan dan Batalkan. Progres dan jalur batunya dihitung ulang.
 - **Ubah projek** berisi nama, deadline, dan anggota. Mengganti deadline menghitung ulang tanggal langkahnya.
@@ -270,7 +270,7 @@ Layar yang sudah dibuat: tiga pilihan projek, belum ada projek, detail (dua taha
 ## Layar: Buat projek dan cek draf (HP)
 
 - **Nama projek** adalah judulnya, sama seperti nama tugas. Tombol bawah redup sampai nama dan deadline terisi.
-- **Soal** dipilih lewat tiga gelembung: PDF, Foto, Cerita. PDF dan Foto membuka peringatan data pribadi dulu, sebelum memilih file.
+- **Soal** dipilih lewat tiga gelembung: PDF, Foto, Cerita. PDF dan Foto membuka peringatan data pribadi dulu, sebelum memilih file. Di laptop peringatannya selalu tampil di kartu, dan filenya bisa diseret. Boleh lebih dari satu, misalnya PDF ditambah cerita. "Pakai template" membuka lembar berisi teman sekelompok dan empat template.
 - **Pertanyaan AI:** satu pertanyaan satu layar. Batu di atas menunjukkan nomor pertanyaan, dan Lewati selalu ada di kanan atas. Pertanyaan yang jawabannya sudah ada di soal tidak ditampilkan.
 - Gelembung jawaban yang dipilih berubah putih dengan batu centang di kanan atas. Pertanyaan 3 boleh lebih dari satu jawaban.
 - **Sedang menyusun:** satu batu besar berwajah di depan gunung, dan tiga tahap proses di kartu putih.

@@ -61,6 +61,15 @@ export function tambahLangkah(db: DbTodu, projekId: string, semua: Langkah[], is
 export const ubahLangkah = (db: DbTodu, id: string, isi: Partial<IsiLangkah & { selesaiPada: number | null }>) => batalkan(db, () => ubah(db.langkah, id, isi));
 export const hapusLangkah = (db: DbTodu, id: string) => batalkan(db, () => ubah(db.langkah, id, { dihapus: Date.now() }));
 
+/** Langkah asalnya diganti pecahannya, di tempat dan tahap yang sama. */
+export function pecahLangkah(db: DbTodu, semua: Langkah[], asal: Langkah, baru: Omit<IsiLangkah, 'tahap'>[]) {
+  const sesudah = urutan(semua.filter(l => l.projekId === asal.projekId)).find(l => l.urutan > asal.urutan)?.urutan ?? asal.urutan + 1;
+  return batalkan(db, async () => {
+    await ubah(db.langkah, asal.id, { dihapus: Date.now() });
+    for (const [n, l] of baru.entries()) await tambah(db.langkah, { ...l, tahap: asal.tahap, projekId: asal.projekId, urutan: asal.urutan + ((sesudah - asal.urutan) * n) / baru.length, selesaiPada: null });
+  });
+}
+
 export const tandaiSelesai = (db: DbTodu, langkah: Langkah[], selesaiPada: number) => batalkan(db, async () => {
   for (const l of langkah) if (!l.selesaiPada) await ubah(db.langkah, l.id, { selesaiPada });
 });

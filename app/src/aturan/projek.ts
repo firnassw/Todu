@@ -119,19 +119,19 @@ export function bagiLangkah(data: DataProjek, langkah: LangkahDibagi[], deadline
   const punyaku = jumlahPoin(bebas.filter(l => !l.anggota)), lain = jumlahPoin(bebas) - punyaku;
 
   // Kalau kapasitasnya lega, semua langkah direntangkan sama rata. Kalau pas-pasan, langkah sendiri didahulukan.
-  const lega = total >= punyaku + lain;
-  const rentangKu = lega ? total / (punyaku + lain || 1) : Math.min(1, total / (punyaku || 1)), rentangLain = lega ? rentangKu : Math.max(0, total - punyaku) / (lain || 1);
-  const kerjaTerakhir = [...hari].reverse().find(t => hariKerja(data, t, deadline)) ?? akhir;
+  // Kalau tidak ada sama sekali, langkahnya tetap disebar ke semua hari kerja, supaya tidak menumpuk di hari terakhir.
+  const kerja = hari.filter(t => hariKerja(data, t, deadline)), jatah = total ? sisa : new Map(kerja.map(t => [t, 1])), penuh = total || kerja.length, lega = !total || total >= punyaku + lain;
+  const rentangKu = lega ? penuh / (punyaku + lain || 1) : Math.min(1, total / (punyaku || 1)), rentangLain = lega ? rentangKu : Math.max(0, total - punyaku) / (lain || 1);
   const hariKe = (target: number) => {
     let n = 0;
-    for (const t of hari) { n += sisa.get(t)!; if (n >= target) return t; }
-    return kerjaTerakhir;
+    for (const t of hari) { n += jatah.get(t) ?? 0; if (n >= target) return t; }
+    return kerja.at(-1) ?? akhir;
   };
   let posisi = 0;
   const tanggal = langkah.map(l => {
     if (l.tanggal) return l.tanggal;
     posisi += l.ukuran * (l.anggota ? rentangLain : rentangKu);
-    return hariKe(Math.max(1, Math.round(posisi + 1e-9)));
+    return hariKe(Math.max(1, total ? Math.round(posisi + 1e-9) : Math.ceil(posisi - 1e-9)));
   });
   return { tanggal, butuh, tersedia };
 }
@@ -149,6 +149,15 @@ export function tanggalLangkahBaru(data: DataProjek, l: LangkahDibagi, sesudah: 
     if (l.anggota || n >= l.ukuran) return t;
   }
   return terakhir;
+}
+
+/** Tanggal untuk pecahan satu langkah: dibagi antara langkah sebelumnya dan tanggal langkah asalnya. Yang sudah telat ditaruh mulai besok. */
+export function tanggalPecahan(data: DataProjek, asal: Langkah, baru: LangkahDibagi[], deadline: Tanggal, hariIni: Tanggal): Tanggal[] {
+  const tanpa = { ...data, langkah: data.langkah.filter(l => l.id !== asal.id) }, sebelum = tanpa.langkah.filter(l => l.projekId === asal.projekId && l.urutan < asal.urutan && l.tanggal).map(l => l.tanggal!).sort(urutTanggal).at(-1);
+  const dari = sebelum && sebelum > hariIni ? sebelum : hariIni;
+  if (asal.tanggal && asal.tanggal > hariIni && asal.tanggal >= dari) return bagiLangkah(tanpa, baru, tambahHari(asal.tanggal, 1), dari).tanggal;
+  let lalu = dari > hariIni ? dari : null;
+  return baru.map(l => (lalu = l.tanggal ?? tanggalLangkahBaru(tanpa, l, lalu, deadline, hariIni)));
 }
 
 /* Keadaan projek */

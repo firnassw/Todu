@@ -41,7 +41,7 @@ export async function isiContoh(db: DbTodu, sekarang: Date) {
     if ((await db.matkul.count()) || (await db.tugas.count())) return;
     await db.matkul.bulkAdd(matkul);
     await db.libur.bulkAdd(LIBUR.map(([jenis, nama, dari, sampai]) => barisBaru<HariLibur>({ jenis, nama, dari: tambahHari(hariIni, dari), sampai: tambahHari(hariIni, sampai) })));
-    await db.pengaturan.bulkPut([barisBaru<Pengaturan>({ mulai: tambahHari(hariIni, -126), akhir: tambahHari(hariIni, 26) }, 'semester'), barisBaru<Pengaturan>({ spada: 'https://spada.kampus.ac.id/login' }, 'spada'), barisBaru<Pengaturan>({ langkah: 5, selesai: true }, 'panduan')]);
+    await db.pengaturan.bulkPut([barisBaru<Pengaturan>({ mulai: tambahHari(hariIni, -126), akhir: tambahHari(hariIni, 26) }, 'semester'), barisBaru<Pengaturan>({ spada: 'https://spada.kampus.ac.id/login' }, 'spada'), barisBaru<Pengaturan>({ langkah: 6, selesai: true }, 'panduan'), barisBaru<Pengaturan>({ kunciAi: '7Qx4' }, 'ai')]);
     await db.jadwal.bulkAdd(JADWAL.map(([hari, mulai, selesai, m, ruang]) => barisBaru<Jadwal>({ matkulId: id(m)!, hari, mulai, selesai, ruang })));
     await db.tugas.bulkAdd(TUGAS.map(([nama, m, hari, jam, beres, ulangi]) => barisBaru<Tugas>({ nama, matkulId: id(m), tanggal: hari === null ? null : tambahHari(hariIni, hari), jam, selesaiPada: beres ? sekarang.getTime() : null, sudahDitanya: false, ulangi })));
     for (const [nama, deadline, anggota, langkah] of PROJEK) {
