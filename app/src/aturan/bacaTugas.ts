@@ -67,7 +67,7 @@ function keJam(j: number, m: number, bagian: string): Jam | null {
 }
 
 type Cari = (hariIni: Tanggal, matkul: string | null) => Tanggal | null;
-type Keadaan = { tanggal: Cari | null; hari: number | null; jam: [number, number] | null; jamPolos: boolean; bagian: string; ulangi: boolean; data: DataJadwal; sekarang: Date; matkul: string | null };
+type Keadaan = { tanggal: Cari | null; hari: number | null; jam: [number, number] | null; /** Pasti jam walaupun harinya tidak ditulis. */ jamPasti: boolean; bagian: string; ulangi: boolean; data: DataJadwal; sekarang: Date; matkul: string | null };
 
 /** Senin minggu depan. Seperti di kalender, hari Minggu masih termasuk minggu yang sedang berjalan. */
 const seninDepan = (hariIni: Tanggal) => tambahHari(hariIni, 7 - ((keDate(hariIni).getDay() + 6) % 7));
@@ -82,8 +82,17 @@ const kelasMingguDepan = (k: Keadaan): Cari => (hariIni, matkul) => {
   return minggu.find(t => kelasMatkul(k.data, matkul, t)) ?? (Number.isFinite(hari) ? minggu[hari] : tambahHari(hariIni, 7));
 };
 
+/** Kata yang biasa diikuti nomor, seperti "soal 3.15 dan 4.20" atau "ayat 2:55". Angka sesudahnya bukan jam. */
+const PENOMORAN = new RegExp(String.raw`${AWAL}(?:(?:sub)?bab|sub|soal|no|nomor|nomer|hal|halaman|hlm|poin|pasal|ayat|surat|surah|qs|modul|latihan|gambar|tabel|lampiran|versi|ver|v|bagian|chapter|section|unit|skala|rasio|perbandingan|skor|nilai|ipk|harga|rp|level|episode|eps|slide)\.?\s*(?:[\d.:]+\s*(?:,|&|-|dan|sampai)\s*)*$`, 'i');
+
+/**
+ * Apakah angka tanpa kata "jam" pasti jam. "12:00" iya. Yang memakai titik juga dipakai untuk nomor dan versi ("Python 3.12"),
+ * jadi hanya yang ditulis seperti jam: dua angka, dengan menit kelipatan lima atau 59.
+ */
+const pastiJam = (tulisan: string, depan: string) => /^(?:\d{1,2}:|\d{2}\.(?:\d[05]|59))/.test(tulisan) && !PENOMORAN.test(depan);
+
 /** Tiap aturan membaca satu bagian di akhir kalimat. Hasil false berarti bagian itu dibiarkan jadi nama tugas. */
-const ATURAN: [string, (k: Keadaan, m: string[]) => boolean][] = [
+const ATURAN: [string, (k: Keadaan, m: RegExpMatchArray) => boolean][] = [
   [String.raw`(?:se)?tiap\s+(?:hari\s+)?(?:${HARI}|${HARI_PENDEK})`, (k, m) => {
     if (k.ulangi || k.tanggal) return false;
     k.ulangi = true;
@@ -95,9 +104,10 @@ const ATURAN: [string, (k: Keadaan, m: string[]) => boolean][] = [
   [String.raw`(?:(?:se)?tiap\s+(?:minggu|pekan)|seminggu\s+sekali)`, k => !k.ulangi && (k.ulangi = true)],
   [String.raw`(?:(?:jam|pukul|pkl?\.?)\s*(\d{1,2})(?:[.:](\d{2}))?|(\d{1,2})[.:](\d{2}))(?:\s*(?:-|–|sampai|s\.?\/?d\.?)\s*\d{1,2}(?:[.:]\d{2})?)?\s*(?:wib|wita|wit)?(?:\s*${BAGIAN})?`, (k, m) => {
     const jam: [number, number] = [Number(m[1] ?? m[3]), Number(m[2] ?? m[4] ?? 0)], bagian = m[5]?.toLowerCase() ?? '';
-    // Angka tanpa kata "jam" hanya dibaca kalau ditulis sesudah tanggalnya, supaya "soal 3.15 besok" tidak ikut terbaca.
-    if (k.jam || !keJam(...jam, bagian) || (m[1] === undefined && (k.tanggal || k.ulangi))) return false;
-    Object.assign(k, { jam, jamPolos: m[1] === undefined }, bagian && { bagian });
+    const jamPasti = m[1] !== undefined || pastiJam(m[0], m.input!.slice(0, m.index));
+    // Yang tidak pasti hanya dibaca kalau ditulis sesudah tanggalnya, supaya "soal 3.15 besok" tidak ikut terbaca.
+    if (k.jam || !keJam(...jam, bagian) || (!jamPasti && (k.tanggal || k.ulangi))) return false;
+    Object.assign(k, { jam, jamPasti }, bagian && { bagian });
     return true;
   }],
   [String.raw`(?:(?:hari|malam|sore|siang|pagi)\s+ini|nanti\s+${BAGIAN})`, (k, m) => {
@@ -175,16 +185,16 @@ const POLA = ATURAN.map(([pola, pakai]) => [new RegExp(`${AWAL}(?:${pola})${AKHI
  * Membaca matkul, tanggal, dan jam dari tulisan seperti "laporan jarkom minggu depan".
  * Tanggal dan jam hanya dibaca di akhir kalimat. matkulDipilih: pilihan pengguna, mengalahkan yang tertulis di nama.
  */
-export function bacaTugas(teks: string, data: DataJadwal, sekarang: Date, matkulDipilih?: string | null, bolehJamPolos = true): HasilBaca {
+export function bacaTugas(teks: string, data: DataJadwal, sekarang: Date, matkulDipilih?: string | null, bolehAngka = true): HasilBaca {
   const asli = teks.replace(/\s+/g, ' ').trim(), matkulId = matkulDipilih !== undefined ? matkulDipilih : cariMatkul(asli, data.matkul);
   const kosong: HasilBaca = { nama: asli, matkulId, tanggal: null, jam: null, ulangi: false }, hariIni = keTanggal(sekarang);
-  const k: Keadaan = { tanggal: null, hari: null, jam: null, jamPolos: false, bagian: '', ulangi: false, data, sekarang, matkul: matkulId };
+  const k: Keadaan = { tanggal: null, hari: null, jam: null, jamPasti: false, bagian: '', ulangi: false, data, sekarang, matkul: matkulId };
   let sisa = asli;
   for (let ada = true; ada;) {
     ada = false;
     for (const [pola, pakai] of POLA) {
       const m = sisa.match(pola);
-      if (!m || (!bolehJamPolos && /^\d{1,2}[.:]/.test(m[0])) || !pakai(k, m)) continue;
+      if (!m || (!bolehAngka && /^\d{1,2}[.:]/.test(m[0])) || !pakai(k, m)) continue;
       sisa = sisa.slice(0, m.index).trimEnd();
       ada = true;
       break;
@@ -194,8 +204,8 @@ export function bacaTugas(teks: string, data: DataJadwal, sekarang: Date, matkul
   }
   const nama = sisa.replace(/[\s,;:(/-]+$/, '');
   if (!nama || !(k.tanggal || k.jam || k.ulangi)) return kosong;
-  // "Bab 3.15" bukan jam. Angka tanpa kata "jam" hanya dipakai kalau ada tanggalnya.
-  if (k.jamPolos && !k.tanggal && !k.ulangi) return bacaTugas(teks, data, sekarang, matkulDipilih, false);
+  // "Bab 3.15" bukan jam. Angka yang tidak pasti hanya dipakai kalau ada tanggalnya.
+  if (k.jam && !k.jamPasti && !k.tanggal && !k.ulangi) return bacaTugas(teks, data, sekarang, matkulDipilih, false);
 
   let jam = k.jam && keJam(...k.jam, k.bagian), tanggal = k.tanggal?.(hariIni, matkulId) ?? null;
   const lewat = (t: Tanggal, j: Jam) => keDate(t, j) <= sekarang;

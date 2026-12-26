@@ -69,6 +69,25 @@ describe('tanggal dari nama tugas', () => {
     ['jam 10', '2027-01-04 10.00'], ['jam 5', '2027-01-05 05.00'], ['jumat jam 10.00-12.00', '2027-01-08 10.00'],
   ])('jam: %s', (teks, hasil) => { expect(kapan(teks)).toBe(hasil); });
 
+  it.each([
+    ['12:00', '2027-01-04 12.00'], ['12.00', '2027-01-04 12.00'], ['9:30', '2027-01-04 09.30'], ['23.59', '2027-01-04 23.59'], ['24:00', '2027-01-04 23.59'], ['7:30 malam', '2027-01-04 19.30'], ['13:00-14:30', '2027-01-04 13.00'],
+    ['06:40', '2027-01-05 06.40'], ['05:00', '2027-01-05 05.00'], ['besok 12:00', '2027-01-05 12.00'], ['12:00 besok', '2027-01-05 12.00'], ['12.30 jumat', '2027-01-08 12.30'], ['jumat 9.15', '2027-01-08 09.15'], ['dikumpul 12:00', '2027-01-04 12.00'],
+  ])('jam tanpa kata "jam": %s', (teks, hasil) => { expect(kapan(teks)).toBe(hasil); });
+
+  it('jam yang sudah lewat hari ini berarti besok', () => {
+    expect(baca('tes notif 12:00', new Date(2026, 11, 26, 11, 34))).toEqual(['tes notif', null, '2026-12-26', '12.00']);
+    expect(baca('tes notif 12:00', new Date(2026, 11, 26, 12, 1))).toEqual(['tes notif', null, '2026-12-27', '12.00']);
+  });
+
+  it('nomor, versi, dan skala tidak dikira jam', () => {
+    for (const t of ['Baca bab 12.30', 'Kerjakan soal 3.15 dan 4.20', 'Kerjakan soal no. 10.15', 'Hafalan ayat 2:55', 'Denah skala 1:50', 'Install Python 3.12', 'Install Ubuntu 22.04', 'Update Laravel 11.31', 'Baca modul 2, 10.15', 'Nilai 12:75'])
+      expect(baca(t), t).toEqual([t, null, null, null]);
+    expect(baca('Kerjakan soal 3.15 besok')).toEqual(['Kerjakan soal 3.15', null, '2027-01-05', null]);
+    expect(baca('Baca bab 12.30 jumat')).toEqual(['Baca bab 12.30', null, '2027-01-08', null]);
+    // Kalau memang jam, tinggal ditulis "jam".
+    expect(baca('Kumpul soal jam 10.15')).toEqual(['Kumpul soal', null, '2027-01-04', '10.15']);
+  });
+
   it('kata penghubung dan tanda baca ikut dibuang', () => {
     for (const t of ['dikumpul jumat', 'deadline jumat', 'dikumpulkan paling lambat hari jumat', 'untuk jumat.', ', jumat', '(jumat)', '- jumat!', 'dikumpul sampai jumat']) expect(kapan(t), t).toBe('2027-01-08 -');
   });
