@@ -150,5 +150,7 @@ class PenerimaSistem : BroadcastReceiver() {
         PapanWidget.gambarUlang(ctx)
         // Jam pengingat mengikuti jam setempat, jadi perlu dihitung ulang kalau zona waktunya berubah.
         if (intent.action == Intent.ACTION_TIMEZONE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED) KerjaSinkron.sekarang(ctx)
+        // Versi baru bisa butuh isi widget yang belum pernah dihitung versi lama.
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) KerjaSinkron.terapkan(ctx)
     }
 }
