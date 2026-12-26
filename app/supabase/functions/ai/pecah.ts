@@ -36,13 +36,14 @@ Jangan menambah syarat yang tidak ada di soal. Jangan menyalin nama orang, NIM, 
 
 export const INSTRUKSI_BACA = `${DASAR}
 
-Baca soalnya, lalu kembalikan dua hal.
+Baca soalnya, lalu kembalikan empat hal.
 
 1. dikumpulkan: semua yang harus dikumpulkan atau dinilai menurut soal, masing-masing satu frasa pendek. Contoh: "Laporan", "Aplikasi web", "Slide presentasi". Kalau satu benda punya syarat besar yang dinilai terpisah, sebut sendiri. Contoh: "Basis data minimal 5 tabel".
 2. belumJelas: hal yang tidak dijawab oleh soal atau cerita.
    - "progres" kalau tidak disebut sudah dikerjakan sampai mana.
-   - "kelompok" kalau tidak jelas dikerjakan sendiri atau berkelompok, atau berkelompok tetapi pembagian tugasnya tidak disebut.
-   - "dikumpulkan" kalau yang harus dikumpulkan tidak jelas.`;
+   - "dikumpulkan" kalau yang harus dikumpulkan tidak jelas.
+3. cara: "sendiri" kalau disebut tugas individu atau perorangan, "berkelompok" kalau disebut kelompok atau jumlah anggotanya, selain itu "tidak disebut".
+4. bagianDisebut: true hanya kalau pengguna menulis bagian mana yang ia kerjakan sendiri. Kewajiban membuat tabel pembagian tugas tidak termasuk.`;
 
 export const INSTRUKSI_SUSUN = `${DASAR}
 
@@ -64,6 +65,10 @@ Aturan langkah:
 - Projek biasa butuh 8 sampai 20 langkah. Bobot nilai yang besar mendapat langkah lebih banyak.
 - Ukuran: "kecil" sampai 1 jam, "sedang" 1 sampai 2 jam, "besar" 2 sampai 3 jam. Yang lebih dari 3 jam dipecah lagi.
 - Langkah pertama ringan, ukurannya "kecil".
+- Kalau soal menyuruh memilih topik, kasus, atau metode, memilihnya jadi langkah sendiri di awal. Kalau pilihannya harus disetujui dulu, minta persetujuan sebelum mengerjakan.
+- Urutannya harus bisa dikerjakan: hasil diuji dulu, baru direkam videonya dan ditulis di laporan.
+- Kewajiban kecil seperti README, lampiran bukti, atau tanya jawab disebut di nama langkahnya, tidak cukup nomornya di "untuk".
+- Ukurannya jujur. Wawancara, membuat fitur, dan menulis laporan jarang selesai dalam 1 jam.
 - Uji coba atau cek ulang, revisi, dan pengumpulan masing-masing punya langkah sendiri di akhir, tidak digabung.
 - "untuk" berisi nomor di daftar "dikumpulkan" yang dibantu langkah itu, mulai dari 1. Tiap nomor harus dipakai paling sedikit satu langkah.
 - "oleh" berisi siapa yang mengerjakan. "${SAYA}" berarti pengguna. Kalau bagian pengguna disebut, langkah untuk bagian itu "${SAYA}" dan sisanya untuk temannya.
@@ -86,7 +91,7 @@ Satu langkah projek terasa terlalu besar untuk sekali duduk. Pecah langkah itu s
 const TEKS = { type: 'string' };
 const DAFTAR_TEKS = { type: 'array', items: TEKS };
 
-const SKEMA_BACA = { type: 'object', properties: { dikumpulkan: DAFTAR_TEKS, belumJelas: { type: 'array', items: { type: 'string', enum: ['progres', 'kelompok', 'dikumpulkan'] } } }, required: ['dikumpulkan', 'belumJelas'] };
+const SKEMA_BACA = { type: 'object', properties: { dikumpulkan: DAFTAR_TEKS, belumJelas: { type: 'array', items: { type: 'string', enum: ['progres', 'dikumpulkan'] } }, cara: { type: 'string', enum: ['sendiri', 'berkelompok', 'tidak disebut'] }, bagianDisebut: { type: 'boolean' } }, required: ['dikumpulkan', 'belumJelas', 'cara', 'bagianDisebut'] };
 
 const skemaSusun = (oleh: string[]) => ({
   type: 'object', required: ['dikumpulkan', 'tahap'], properties: {
@@ -257,6 +262,11 @@ const MENGUJI = /^(?:uji|tes|coba|cek|periksa|baca ulang|revisi|perbaiki|latih|s
 /** "Kumpulkan data" adalah mencari bahan, bukan menyerahkan projek. */
 const MENYERAHKAN = /kumpul(?!kan\s+(?:data|bahan|referensi|sumber|materi|literatur|informasi|bukti|jurnal|artikel|foto|gambar))|unggah|upload|kirim|serahkan|presentasikan|demokan/i;
 
+/** Menguji hasilnya, bukan mengecek berkas sebelum dikumpulkan. */
+const MENGUJI_HASIL = /^(?:uji|tes|coba)\b|^(?:cek|periksa|cocokkan|bandingkan)\b.*\b(?:kesamaan|hasil|fungsi|fitur|aplikasi)\b/i;
+/** Kewajiban yang gampang hilang kalau hanya disebut nomornya. */
+const WAJIB_DISEBUT: [RegExp, string][] = [[/readme/i, 'README'], [/tanya jawab/i, 'tanya jawab'], [/wawancara/i, 'wawancara'], [/\bvideo\b/i, 'video'], [/kemiripan|plagia/i, 'cek kemiripan']];
+
 const catat = (masalah: string[], kena: { nama: string }[], pesan: string) => { if (kena.length) masalah.push(`${kena.map(l => `"${l.nama}"`).join(', ')} ${pesan}`); };
 
 /** Aturan nama yang berlaku untuk semua langkah. */
@@ -280,8 +290,13 @@ export function periksa({ dikumpulkan, tahap }: HasilAi, m: Masukan): string[] {
   if (semua[0].ukuran !== 'kecil') masalah.push(`Langkah pertama harus ringan. "${semua[0].nama}" masih ${semua[0].ukuran}.`);
   const menguji = semua.filter(l => MENGUJI.test(l.nama)), menyerahkan = semua.filter(l => MENYERAHKAN.test(l.nama));
   catat(masalah, menguji.filter(l => menyerahkan.includes(l)), 'memuat dua pekerjaan. Pisahkan cek ulang dan pengumpulannya.');
+  const rekam = semua.findIndex(l => /^rekam/i.test(l.nama)), terlambat = rekam < 0 ? undefined : semua.slice(rekam + 1).find(l => MENGUJI_HASIL.test(l.nama));
+  if (terlambat) masalah.push(`"${terlambat.nama}" harus sebelum "${semua[rekam].nama}".`);
+  const hilang = WAJIB_DISEBUT.filter(([pola]) => dikumpulkan.some(d => pola.test(d)) && !semua.some(l => pola.test(l.nama))).map(([, nama]) => nama);
+  if (hilang.length) masalah.push(`Belum ada langkah yang namanya menyebut ${hilang.join(', ')}.`);
   if (!menguji.length) masalah.push('Belum ada langkah untuk uji coba atau revisi.');
-  if (!menyerahkan.length) masalah.push('Belum ada langkah untuk mengumpulkan.');
+  // "Unggah kode ke GitHub" di tengah projek belum berarti projeknya dikumpulkan.
+  if (!semua.slice(-2).some(l => menyerahkan.includes(l))) masalah.push('Belum ada langkah untuk mengumpulkan projeknya di akhir.');
   // Projek yang sudah berjalan memang tinggal sedikit langkahnya.
   if (semua.length < (/^(?:sebagian|hampir)/i.test(m.jawaban?.progres ?? '') ? 3 : 7)) masalah.push(`Baru ${semua.length} langkah, terlalu sedikit. Pecah lagi, dan sebutkan benda atau topik dari soalnya di tiap langkah.`);
   if (semua.length > 30) masalah.push('Langkahnya terlalu banyak. Gabungkan yang berdekatan, paling banyak 30.');
@@ -290,8 +305,10 @@ export function periksa({ dikumpulkan, tahap }: HasilAi, m: Masukan): string[] {
 }
 
 export async function bacaSoal(m: Masukan, panggil: Panggil): Promise<HasilBaca> {
-  const v = (await panggil(permintaanBaca(m))) as Partial<HasilBaca> | null, boleh: Pertanyaan[] = ['progres', 'kelompok', 'dikumpulkan'];
+  const v = (await panggil(permintaanBaca(m))) as (Partial<HasilBaca> & { cara?: string; bagianDisebut?: boolean }) | null, boleh: Pertanyaan[] = ['progres', 'kelompok', 'dikumpulkan'];
   const daftar = (x: unknown) => (Array.isArray(x) ? x.map(teksRapi).filter(Boolean) : []), belum = daftar(v?.belumJelas);
+  // Soal dari dosen tidak pernah menyebut bagian tiap mahasiswa, jadi tugas kelompok selalu ditanyakan kecuali pengguna sudah menulisnya.
+  if (v?.cara !== 'sendiri' && v?.bagianDisebut !== true) belum.push('kelompok');
   return { dikumpulkan: daftar(v?.dikumpulkan), belumJelas: boleh.filter(p => belum.includes(p)) };
 }
 

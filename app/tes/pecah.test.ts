@@ -44,11 +44,19 @@ describe('pemeriksa hasil', () => {
     ['langkah pertama berat', h => { h.tahap[0].langkah[0].ukuran = 'besar'; }, 'Langkah pertama harus ringan'],
     ['dobel', h => { h.tahap[2].langkah.push(l('buat halaman login')); }, 'lebih dari sekali'],
     ['tanpa uji', h => { h.tahap[2].langkah.shift(); }, 'uji coba atau revisi'],
+    ['video sebelum diuji', h => { h.tahap[1].langkah.push(l('Rekam video demo')); }, '"Uji 5 skenario pemesanan" harus sebelum "Rekam video demo"'],
+    ['kesamaan dicek setelah video', h => { h.tahap[2].langkah.splice(1, 0, l('Rekam video demo'), l('Cek kesamaan Excel dan hasil aplikasi')); }, '"Cek kesamaan Excel dan hasil aplikasi" harus sebelum'],
+    ['kewajiban kecil hanya disebut nomornya', h => { h.dikumpulkan[2] = 'Slide demo dan tanya jawab (15%)'; h.dikumpulkan[0] = 'Web pemesanan beserta README'; }, 'menyebut README, tanya jawab'],
     ['cek dan pengumpulan digabung', h => { h.tahap[2].langkah.at(-1)!.nama = 'Uji dan kumpul web'; }, 'dua pekerjaan'],
     ['mencari data bukan mengumpulkan projek', h => { h.tahap[2].langkah.at(-1)!.nama = 'Kumpulkan data pelanggan'; }, 'Belum ada langkah untuk mengumpulkan'],
     ['terlalu sedikit', h => { h.tahap.splice(1, 1); }, 'terlalu sedikit'],
+    ['berhenti sebelum dikumpulkan', h => { h.tahap[1].langkah.push(l('Unggah kode ke GitHub')); h.tahap[2].langkah.splice(-1, 1, l('Rapikan format laporan'), l('Buat berkas zip', 'kecil', [1, 2, 3])); }, 'mengumpulkan projeknya di akhir'],
     ['tanpa pengumpulan', h => { h.tahap[2].langkah.pop(); }, 'mengumpulkan'],
   ])('%s', (_, f, pesan) => { expect(ubah(f).join(' ')).toContain(pesan); });
+
+  it('cek berkas sebelum dikumpulkan boleh setelah video', () => {
+    expect(ubah(h => { h.tahap[2].langkah.splice(1, 0, l('Rekam video demo')); h.tahap[2].langkah.splice(-1, 0, l('Cek kelengkapan laporan dan slide', 'kecil', [2])); })).toEqual([]);
+  });
 
   it('kata kerja yang mirip kata benda tidak salah tuduh', () => {
     for (const nama of ['Pelajari contoh laporan', 'Perbaiki tampilan', 'Rancang basis data', 'Desain layar utama', 'Pasang fitur login', 'Pilih topik makalah', 'Periksa sitasi', 'Pecah data latih', 'Petakan pesaing', 'Perkirakan biaya', 'Persiapkan slide', 'Perhatikan format sitasi']) expect(ubah(h => { h.tahap[1].langkah[0].nama = nama; }), nama).toEqual([]);
@@ -98,7 +106,13 @@ describe('menyusun dan memperbaiki', () => {
   });
 
   it('pertanyaan hanya yang dikenal', async () => {
-    expect(await bacaSoal(M, async () => ({ dikumpulkan: ['Laporan'], belumJelas: ['progres', 'warna favorit'] }))).toEqual({ dikumpulkan: ['Laporan'], belumJelas: ['progres'] });
+    expect(await bacaSoal(M, async () => ({ dikumpulkan: ['Laporan'], belumJelas: ['progres', 'warna favorit'], cara: 'sendiri', bagianDisebut: false }))).toEqual({ dikumpulkan: ['Laporan'], belumJelas: ['progres'] });
+  });
+
+  it('tugas kelompok ditanyakan, kecuali bagiannya sudah ditulis pengguna', async () => {
+    const tanya = async (cara?: string, bagianDisebut?: boolean) => (await bacaSoal(M, async () => ({ dikumpulkan: [], belumJelas: [], cara, bagianDisebut }))).belumJelas;
+    expect([await tanya('berkelompok', false), await tanya('tidak disebut', false), await tanya()]).toEqual([['kelompok'], ['kelompok'], ['kelompok']]);
+    expect([await tanya('berkelompok', true), await tanya('sendiri', false)]).toEqual([[], []]);
   });
 });
 

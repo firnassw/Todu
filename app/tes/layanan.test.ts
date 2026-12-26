@@ -75,7 +75,7 @@ describe('berkas soal', () => {
 
   it('ditunggu sampai siap, dan hanya alamat Gemini yang diterima', async () => {
     let ke = 0;
-    const { minta, ambil } = siapkan({ aku: KUNCI }, url => (url.includes('/files/') ? Response.json({ state: ++ke < 3 ? 'PROCESSING' : 'ACTIVE' }) : jawabGemini({ dikumpulkan: ['Laporan'], belumJelas: ['progres'] })));
+    const { minta, ambil } = siapkan({ aku: KUNCI }, url => (url.includes('/files/') ? Response.json({ state: ++ke < 3 ? 'PROCESSING' : 'ACTIVE' }) : jawabGemini({ dikumpulkan: ['Laporan'], belumJelas: ['progres'], cara: 'sendiri', bagianDisebut: false })));
     expect((await minta('baca', { nama: 'x', berkas: [{ uri: URI, mime: 'application/pdf' }] })).isi).toEqual({ dikumpulkan: ['Laporan'], belumJelas: ['progres'] });
     expect(ke).toBe(3);
     expect(JSON.parse(ambil.mock.calls.at(-1)![1].body as string).input[0]).toEqual({ type: 'document', uri: URI, mime_type: 'application/pdf' });

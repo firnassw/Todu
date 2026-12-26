@@ -2,6 +2,7 @@
  * C1: menguji instruksi Gemini dengan soal asli, tanpa app dan tanpa server.
  *   node skrip/uji-ai.ts            semua soal di uji-ai/soal
  *   node skrip/uji-ai.ts --contoh   satu soal contoh, untuk memastikan key-nya jalan
+ *   node skrip/uji-ai.ts spk makalah  hanya soal yang namanya memuat salah satu kata itu, supaya hemat jatah
  * Key dibaca dari uji-ai/kunci.txt, tidak pernah dicetak, dan foldernya tidak ikut disimpan di git.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -40,8 +41,9 @@ function bacaBerkas(jalur: string): Masukan {
   return { nama: basename(jalur, statSync(jalur).isDirectory() ? '' : extname(jalur)), soal: tulisan.join('\n\n') || undefined, berkas };
 }
 
+const KATA = process.argv.slice(2).filter(k => !k.startsWith('--')).map(k => k.toLowerCase());
 const CONTOH: Masukan = { nama: 'Projek akhir RKPL', soal: 'Bikin web pemesanan. Ada login, 5 tabel, dan fitur pesan. Dikumpulkan bareng laporan dan slide demo.' };
-const daftar: [string, () => Masukan][] = process.argv.includes('--contoh') ? [['contoh', () => CONTOH]] : readdirSync(SOAL).filter(f => !f.startsWith('.')).sort().map(f => [f, () => bacaBerkas(join(SOAL, f))]);
+const daftar: [string, () => Masukan][] = process.argv.includes('--contoh') ? [['contoh', () => CONTOH]] : readdirSync(SOAL).filter(f => !f.startsWith('.') && (!KATA.length || KATA.some(k => f.toLowerCase().includes(k)))).sort().map(f => [f, () => bacaBerkas(join(SOAL, f))]);
 if (!daftar.length) berhenti(`Belum ada soal. Taruh PDF, foto, atau .txt di ${SOAL}`);
 
 const model = process.env.TODU_MODEL?.split(','), TANYA = { progres: 'Sudah sampai mana?', kelompok: 'Sendiri atau berkelompok?', dikumpulkan: 'Apa saja yang dikumpulkan?' };

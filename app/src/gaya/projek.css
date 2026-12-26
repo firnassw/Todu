@@ -26,6 +26,8 @@
 .kartu-projek .tombol-putih { width: 100%; margin-top: 16px; }
 .isi-langkah { flex: 1; min-width: 0; }
 .isi-langkah .nama { display: block; width: 100%; text-align: left; }
+/* Nama langkah dari AI bisa sampai 70 huruf. */
+:is(.isi-langkah, .baris-draf) .nama span { -webkit-line-clamp: 3; }
 .isi-langkah .tanda { margin-top: 5px; }
 .baris-draf { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 7px 20px 7px 16px; text-align: left; }
 .baris-draf > .ikon:first-child { padding: 5px; }
