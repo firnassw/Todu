@@ -347,7 +347,7 @@ Layar yang sudah dibuat: Masuk (kosong, terisi, salah), daftar panduan, dan ketu
 - **Menempel:** tiga petunjuk bernomor dan satu kotak besar. Setelah ditempel, kotaknya menunjukkan jumlah baris.
 - **Hasil:** jumlah matkul yang terbaca jadi judulnya. Kelas dibagi per hari lewat pil, dan pre-test tinggal dicentang.
 - **Baris yang tidak terbaca** muncul di pil paling depan, "Belum lengkap", bersama teks aslinya. Cukup isi bagian yang kosong. Simpan jadwal redup sampai barisnya lengkap.
-- **Baca dengan AI** hanya ada di baris yang belum lengkap. Sebelum dikirim, selalu ada peringatan data pribadi dan pilihan mengirim teks atau screenshot.
+- **Baca dengan AI** ada di baris yang belum lengkap, dan di samping "Baca jadwal" kalau teksnya tidak terbaca sebagai tabel. Selama kotaknya kosong, tombol itu bertuliskan "Dari screenshot". Gambar juga bisa ditempel langsung ke kotaknya. Sebelum dikirim, selalu ada peringatan data pribadi dan pilihan mengirim teks atau screenshot.
 - **AI gagal, API key kosong, jatah habis:** selalu menawarkan mengisi sendiri. Matkul yang sudah terbaca tidak hilang.
 - **Tempel ulang:** kalau jadwal lama sudah ada, yang tampil hanya matkul yang berubah, dan jadwal lama baru diganti setelah disimpan.
 

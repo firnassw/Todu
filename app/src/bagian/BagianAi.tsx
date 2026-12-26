@@ -16,24 +16,24 @@ import { LembarTeks } from './LembarIsian';
 
 /* Sedang menyusun dan gagal */
 
-const Kabar = ({ atas, judul, muka, tutup, children }: { atas: string; judul: string; muka: Kesibukan; tutup: () => void; children: ReactNode }) => (
+export const Kabar = ({ atas, judul, muka, mundur, tutup, children }: { atas: string; judul: string; muka: Kesibukan; /** Tombolnya kembali, bukan batal. */ mundur?: boolean; tutup: () => void; children: ReactNode }) => (
   <main className="atur siap-dipakai kabar-ai">
-    <section className="dulu lanjutan"><KepalaIsi atas={atas} batal kembali={tutup} /><Judul>{judul}</Judul></section>
+    <section className="dulu lanjutan"><KepalaIsi atas={atas} batal={!mundur} kembali={tutup} /><Judul>{judul}</Judul></section>
     <Karakter jenis={muka} />
     <div className="kartu kaca susu kartu-ket" data-todu-isi="Di atas putih">{children}</div>
   </main>
 );
 
-const PROSES = ['Membaca soal', 'Menyusun tahap dan langkah', 'Menghitung tanggal'];
-
 /** ke: proses yang sedang berjalan, mulai dari 0. */
-export const Menyusun = ({ ke, tutup }: { ke: number; tutup: () => void }) => (
-  <Kabar atas="Biasanya 1 sampai 2 menit" judul="Menyusun langkah" muka="sedang" tutup={tutup}>
+export const Proses = ({ daftar, ke, ...kabar }: { atas: string; judul: string; daftar: string[]; ke: number; mundur?: boolean; tutup: () => void }) => (
+  <Kabar {...kabar} muka="sedang">
     <ul className="proses-ai" role="status">
-      {PROSES.map((p, n) => <li key={p} className={n > ke ? 'nanti' : ''} aria-current={n === ke ? 'step' : undefined}><BatuKecil jenis={n < ke ? 'beres' : n === ke ? 'kini' : 'belum'} /><span>{p}</span></li>)}
+      {daftar.map((p, n) => <li key={p} className={n > ke ? 'nanti' : ''} aria-current={n === ke ? 'step' : undefined}><BatuKecil jenis={n < ke ? 'beres' : n === ke ? 'kini' : 'belum'} /><span>{p}</span></li>)}
     </ul>
   </Kabar>
 );
+
+export const Menyusun = ({ ke, tutup }: { ke: number; tutup: () => void }) => <Proses atas="Biasanya 1 sampai 2 menit" judul="Menyusun langkah" daftar={['Membaca soal', 'Menyusun tahap dan langkah', 'Menghitung tanggal']} ke={ke} tutup={tutup} />;
 
 type IsiGagal = { atas: string; judul: string; muka: Kesibukan; teks: string; /** Tombol utamanya, selain "Coba lagi". */ ke?: 'kunci' | 'soal' | 'template' };
 const GAGAL: Record<JenisGalat, IsiGagal> = {

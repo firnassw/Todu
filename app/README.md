@@ -90,6 +90,7 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 
 - Instruksi, bentuk jawaban, dan pemeriksanya ada di `supabase/functions/ai/pecah.ts`. Berkas yang sama dipakai Edge Function `ai`, alat uji di laptop, dan server dev.
 - **Server:** `supabase/functions/ai` (`index.ts` hanya sambungan ke Supabase, aturannya di `layanan.ts`). Setelah mengubah isinya, fungsinya harus dipasang ulang. Loginnya diperiksa di dalam fungsi, jadi `verify_jwt` dimatikan.
+- **Membaca jadwal** (`jadwal.ts`) hanya jalan kalau tombolnya ditekan: "Dari screenshot" di Tempel jadwal, atau "Baca dengan AI" di baris yang belum lengkap. Hasilnya digabung oleh `gabungJadwal` di `src/aturan/bacaJadwal.ts`: yang sudah terbaca tidak pernah diganti, hanya bagian kosongnya yang diisi. Gemini diminta tidak menebak, jadi "Jumat sore" tetap menunggu jamnya diisi.
 - **API key** tiap pengguna ada di Supabase Vault, lewat fungsi database `kunci_ai` (`supabase/kunci-ai.sql`) yang hanya bisa dipanggil server. App hanya menyimpan 4 karakter terakhirnya. Key yang dihapus masih bisa dipulihkan 30 detik, lalu hilang dari Vault.
 - **Soal** diunggah app langsung ke Gemini satu kali, lewat alamat yang diminta server dan tidak memuat key. Setelah projeknya disimpan atau dibatalkan, soalnya dihapus. Yang gagal dihapus akan hilang sendiri dalam 48 jam.
 - **Yang tidak dikirim:** jadwal kuliah, dan nama teman yang diisi di kolomnya (jadi "Teman 1"). Nama yang ditulis pengguna di dalam cerita atau PDF tetap terkirim, jadi app memperingatkannya.

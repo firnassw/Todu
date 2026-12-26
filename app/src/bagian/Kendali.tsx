@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { NAMA_KESIBUKAN, POIN, type Kesibukan } from '../aturan/kelas';
 import { HARI } from '../aturan/waktu';
 import { Batu, BatuMini, Ikon, Karakter } from './Gambar';
@@ -85,12 +85,22 @@ export const KepalaIsi = ({ atas, batal, kembali, children }: { atas: string; ba
 );
 
 /** Tombol utama layar: menempel di bawah pada HP, di kiri bawah pada laptop. */
-export const AksiLayar = ({ teks, bisa = true, tekan, batal }: { teks: string; bisa?: boolean; tekan: () => void; batal?: () => void }) => (
+export const AksiLayar = ({ teks, bisa = true, tekan, batal, lain }: { teks: string; bisa?: boolean; tekan: () => void; batal?: () => void; /** Tombol kedua. */ lain?: { teks: string; tekan: () => void } }) => (
   <div className="aksi-layar">
     <button type="button" className="tombol-putih" disabled={!bisa} onClick={tekan}>{teks}</button>
     {batal && <button type="button" className="tombol-kaca kaca" onClick={batal}>Batal</button>}
+    {lain && <button type="button" className="tombol-kaca kaca" onClick={lain.tekan}>{lain.teks}</button>}
   </div>
 );
+
+/** Pemilih file yang tersembunyi, dan cara membukanya. */
+export function usePemilih(terima: (f: File[]) => void): [ReactNode, (jenis: 'pdf' | 'foto', banyak?: boolean) => void] {
+  const ref = useRef<HTMLInputElement>(null);
+  return [
+    <input ref={ref} type="file" hidden onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) terima(f); }} />,
+    (jenis, banyak = jenis === 'foto') => { const e = ref.current!; e.accept = jenis === 'pdf' ? 'application/pdf,.pdf' : 'image/*'; e.multiple = banyak; e.click(); },
+  ];
+}
 
 /** Karakter kecil dengan keterangan di awal jalan batu, hanya di laptop. */
 export const Pemandu = ({ jenis, judul, isi }: { jenis: Kesibukan; judul: string; isi: string }) => (

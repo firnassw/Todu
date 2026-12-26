@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { Pertanyaan } from '../../supabase/functions/ai/pecah.ts';
 import { drafDariAi, kebiasaan, samarkan } from '../aturan/ai';
 import { bagiLangkah, jarakHari, ketLangkah, tahapan, type DataProjek } from '../aturan/projek';
@@ -10,7 +10,7 @@ import { Ikon, Tanda, TumpukanBatu } from '../bagian/Gambar';
 import { GantiDeadline } from '../bagian/GantiDeadline';
 import { JalanBatu } from '../bagian/JalanBatu';
 import { Judul, JudulUbah } from '../bagian/Judul';
-import { BarisPilih, KepalaIsi } from '../bagian/Kendali';
+import { BarisPilih, KepalaIsi, usePemilih } from '../bagian/Kendali';
 import { Lembar } from '../bagian/Lembar';
 import { useLaptop, type IsiPesan } from '../bagian/Rangka';
 import { apakahFoto, apakahPdf, bacaSoal, GalatAi, hapusBerkas, lupakanBerkas, PALING_BESAR, siapkanFoto, susunLangkah, unggah, type JenisGalat } from '../data/ai';
@@ -171,15 +171,6 @@ export function BuatProjek({ data, db, hariIni, adaDeadline, pesan }: Props) {
       {(sub === 'pdf' || sub === 'foto') && <LembarPribadi jenis={sub} terima={terima} tutup={tutupSub} />}
     </main>
   );
-}
-
-/** Pemilih file yang tersembunyi, dan cara membukanya. */
-function usePemilih(terima: (f: File[]) => void): [ReactNode, (jenis: 'pdf' | 'foto') => void] {
-  const ref = useRef<HTMLInputElement>(null);
-  return [
-    <input ref={ref} type="file" hidden onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) terima(f); }} />,
-    jenis => { const e = ref.current!; e.accept = jenis === 'pdf' ? 'application/pdf,.pdf' : 'image/*'; e.multiple = jenis === 'foto'; e.click(); },
-  ];
 }
 
 /** Di laptop peringatannya selalu tampil di kartu, jadi lembar ini hanya untuk HP. */

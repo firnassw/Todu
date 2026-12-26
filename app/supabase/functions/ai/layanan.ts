@@ -3,6 +3,7 @@
  * Dijalankan Edge Function (index.ts), dan server dev di laptop untuk akun percobaan (vite.config.ts).
  * Key tidak pernah dikirim balik ke app dan tidak pernah dicatat. App hanya menerima 4 karakter terakhirnya.
  */
+import { bacaKelas } from './jadwal.ts';
 import { bacaGalat, bacaSoal, GagalAi, jenisGagal, MODEL_RINGAN, pecahLangkah, pemanggil, POIN, susunLangkah, type Berkas, type LangkahBesar, type Masukan, type Ukuran } from './pecah.ts';
 
 /** Tempat key disimpan. Lihat fungsi kunci_ai di supabase/kunci-ai.sql. */
@@ -30,11 +31,16 @@ const teks = (v: unknown, maks: number) => (typeof v === 'string' ? v.slice(0, m
 const daftar = (v: unknown, jumlah: number, maks: number) => (Array.isArray(v) ? v.slice(0, jumlah).map(x => teks(x, maks)).filter(Boolean) : undefined);
 const namaBerkas = (uri: unknown) => /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/(files\/[\w-]{1,60})$/.exec(teks(uri, 200))?.[1];
 
-function bacaMasukan(isi: Isi): Masukan {
-  const j = (isi.jawaban ?? {}) as Isi, berkas = (Array.isArray(isi.berkas) ? isi.berkas : []).slice(0, 10) as Isi[];
+function bacaBerkas(isi: Isi): Berkas[] {
+  const berkas = (Array.isArray(isi.berkas) ? isi.berkas : []).slice(0, 10) as Isi[];
   if (berkas.some(b => !namaBerkas(b?.uri) || !MIME.has(teks(b.mime, 40)))) throw new GagalAi('berkas', 'Berkasnya tidak dikenal');
+  return berkas as Berkas[];
+}
+
+function bacaMasukan(isi: Isi): Masukan {
+  const j = (isi.jawaban ?? {}) as Isi;
   return {
-    nama: teks(isi.nama, 200), soal: teks(isi.soal, 20_000) || undefined, berkas: berkas as Berkas[], kebiasaan: teks(isi.kebiasaan, 500) || undefined,
+    nama: teks(isi.nama, 200), soal: teks(isi.soal, 20_000) || undefined, berkas: bacaBerkas(isi), kebiasaan: teks(isi.kebiasaan, 500) || undefined,
     poin: typeof isi.poin === 'number' && isi.poin >= 0 ? Math.round(isi.poin) : undefined,
     jawaban: { progres: teks(j.progres, 1000) || undefined, teman: daftar(j.teman, 8, 40), bagianku: teks(j.bagianku, 500) || undefined, dikumpulkan: daftar(j.dikumpulkan, 12, 100) },
   };
@@ -111,6 +117,13 @@ export function layanan({ siapa, gudang, ambil = fetch, tunda = ms => new Promis
       return {};
     }
     if (aksi === 'pecah-lagi') return { langkah: (await pecahLangkah(bacaLangkahBesar(isi), panggil(MODEL_RINGAN))).hasil };
+    if (aksi === 'jadwal') {
+      const jadwal = { teks: teks(isi.teks, 20_000), berkas: bacaBerkas(isi) };
+      if (!jadwal.teks.trim() && !jadwal.berkas.length) throw new GagalAi('rusak', 'Jadwalnya kosong');
+      await tungguSiap(kunci, jadwal.berkas);
+      // Dipakai sekali tiap semester, jadi didahulukan yang paling teliti.
+      return { kelas: await bacaKelas(jadwal, panggil()) };
+    }
     if (aksi === 'baca' || aksi === 'susun') {
       const m = bacaMasukan(isi);
       if (!m.nama) throw new GagalAi('rusak', 'Nama projek kosong');

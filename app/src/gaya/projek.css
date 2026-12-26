@@ -90,6 +90,7 @@
   .buat-projek .aksi-layar .tombol-kaca:not(.hanya-laptop) { display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; font-size: 15px; white-space: nowrap; }
   .isian-cerita { height: 132px; margin-bottom: 0; }
   .ingat { padding-bottom: 10px; }
+  .tempel .aksi-layar .tombol-kaca { padding: 0 6px; font-size: 15px; white-space: nowrap; }
   .buat-projek .aksi-layar .tombol-kaca:disabled { opacity: .5; }
   .tanya-ai .enam-hari { margin-top: 24px; }
   .di-projek > .kepala { display: none; }

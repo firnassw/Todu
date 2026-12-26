@@ -1,3 +1,4 @@
+import type { KelasAi } from '../../supabase/functions/ai/jadwal.ts';
 import type { HasilAi, HasilBaca, JenisGagal, LangkahBesar, Masukan, Pecahan } from '../../supabase/functions/ai/pecah.ts';
 import { apakahCoba, bacaSesi } from './akun';
 import { supabase } from './server';
@@ -79,8 +80,9 @@ export function hapusBerkas() {
   if (uri.length) panggil('berkas-hapus', { uri }).catch(() => {});
 }
 
-/* Menyusun */
+/* Membaca jadwal dan menyusun projek */
 
+export const bacaJadwalAi = async (isi: { teks: string; berkas: { uri: string; mime: string }[] }, signal?: AbortSignal) => (await panggil<{ kelas: KelasAi[] }>('jadwal', isi, signal)).kelas;
 export const bacaSoal = (m: Masukan, signal?: AbortSignal) => panggil<HasilBaca>('baca', m, signal);
 export const susunLangkah = async (m: Masukan, signal?: AbortSignal) => (await panggil<{ hasil: HasilAi }>('susun', m, signal)).hasil;
 export const pecahLagi = async (l: LangkahBesar, signal?: AbortSignal) => (await panggil<{ langkah: Pecahan[] }>('pecah-lagi', l, signal)).langkah;

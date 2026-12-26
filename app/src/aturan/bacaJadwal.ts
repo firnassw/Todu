@@ -155,7 +155,7 @@ function cariKolomNama(kolom: Kolom[], sisa: string[][]) {
 const KATA_SAMBUNG = new Set(['dan', 'di', 'ke', 'dari', 'untuk', 'dengan', 'pada', 'yang', 'and', 'of', 'the', 'for', 'in']);
 const ROMAWI = /^(?=.)(x{0,2}(ix|iv|v?i{0,3}))$/i;
 
-function rapikanNama(nama: string) {
+export function rapikanNama(nama: string) {
   let n = nama.replace(/\s+/g, ' ').replace(/^\d{1,2}[.)]?\s+(?=\D)/, '');
   const [kode, ...sisa] = n.split(/\s+-\s+|\s+/);
   if (sisa.length && /\d/.test(kode) && KODE.test(kode)) n = n.slice(kode.length).replace(/^[\s:-]+/, '');
@@ -165,7 +165,40 @@ function rapikanNama(nama: string) {
   return n.split(' ').map((k, i) => (ROMAWI.test(k) || !/[AEIOU]/.test(k) ? k : i && KATA_SAMBUNG.has(k.toLowerCase()) ? k.toLowerCase() : k[0] + k.slice(1).toLowerCase())).join(' ');
 }
 
-const rapikanRuang = (r: string) => r.replace(/\s+/g, ' ').replace(/^(ruangan|ruang|r\.)\s*:?\s*(?=\S)/i, '').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '');
+export const rapikanRuang = (r: string) => r.replace(/\s+/g, ' ').replace(/^(ruangan|ruang|r\.)\s*:?\s*(?=\S)/i, '').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '');
+
+/* Hasil baca Gemini */
+
+const BARIS_PRIBADI = /\bnama(?:\s+mahasiswa)?\s*:|\b(?:nim|npm|nrp|dosen\s+(?:wali|pa|pembimbing)|telepon|no\.?\s*hp|e-?mail|alamat)\b/i;
+/** Baris data diri di sekitar tabel dan nomor yang panjang dibuang sebelum teksnya dikirim. */
+export const tanpaDataPribadi = (teks: string) => teks.split('\n').filter(b => !BARIS_PRIBADI.test(b) || adaJam(b)).join('\n').replace(/\d{8,}/g, '[nomor]').replace(/\S+@\S+\.\S+/g, '[email]');
+
+const kunciNama = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
+const namaSama = (a: string, b: string) => [a, singkatNama(a)].some(x => [b, singkatNama(b)].some(y => kunciNama(x) === kunciNama(y)));
+const utuh = (b: BarisJadwal) => !!b.nama && b.hari !== null && !!b.mulai && !!b.selesai && b.mulai < b.selesai;
+
+/**
+ * Melengkapi hasil baca biasa dengan hasil Gemini. Yang sudah terbaca tidak pernah diganti, hanya bagian yang kosong yang diisi.
+ * Kelas yang sama sekali belum ada ikut ditambahkan kalau isinya lengkap.
+ */
+export function gabungJadwal<T extends BarisJadwal>(lama: T[], ai: BarisJadwal[]): { baris: (T | BarisJadwal)[]; terisi: number; baru: number } {
+  const dari = ai.map(b => ({ ...b, nama: rapikanNama(b.nama), ruang: rapikanRuang(b.ruang) })), dipakai = new Set<BarisJadwal>();
+  const cocok = (l: BarisJadwal, b: BarisJadwal) => (!l.nama || namaSama(l.nama, b.nama)) && (l.hari === null || b.hari === null || l.hari === b.hari) && (!l.mulai || !b.mulai || l.mulai === b.mulai);
+  for (const l of lama.filter(utuh)) for (const b of dari) if (b.hari === l.hari && (b.mulai === l.mulai || (namaSama(l.nama, b.nama) && !b.mulai))) dipakai.add(b);
+  let terisi = 0;
+  const baris: (T | BarisJadwal)[] = lama.map(l => {
+    if (utuh(l)) return l;
+    const b = dari.find(b => !dipakai.has(b) && cocok(l, b) && (l.nama || (l.hari !== null && l.mulai)));
+    if (!b) return l;
+    const isi = { ...l, nama: l.nama || b.nama, hari: l.hari ?? b.hari, mulai: l.mulai ?? b.mulai, selesai: l.selesai ?? b.selesai, ruang: l.ruang || b.ruang };
+    if (isi.mulai && isi.selesai && isi.mulai >= isi.selesai) return l;
+    dipakai.add(b);
+    if (utuh(isi)) terisi++;
+    return isi;
+  });
+  const baru = dari.filter(b => !dipakai.has(b) && (!lama.length || (utuh(b) && !lama.some(l => !utuh(l) && namaSama(l.nama, b.nama)))));
+  return { baris: [...baris, ...baru], terisi, baru: baru.length };
+}
 
 /** "Jaringan Komputer" jadi "Jarkom", "Interaksi Manusia dan Komputer" jadi "IMK". Bisa diganti di Ubah matkul. */
 export function singkatNama(nama: string): string {

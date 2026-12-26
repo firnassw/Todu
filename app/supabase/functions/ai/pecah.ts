@@ -124,7 +124,7 @@ function bahan({ nama, soal, berkas = [], jawaban = {}, poin, kebiasaan }: Masuk
   return [...berkas.map(({ mime, ...isi }): Isi => ({ type: mime === 'application/pdf' ? 'document' : 'image', ...isi, mime_type: mime })), { type: 'text', text: baris.filter(Boolean).join('\n\n') }];
 }
 
-const permintaan = (instruksi: string, input: Isi[], skema: object, berpikir: string) => ({
+export const permintaan = (instruksi: string, input: Isi[], skema: object, berpikir: string) => ({
   model: MODEL[0], system_instruction: instruksi, input, response_format: { type: 'text', mime_type: 'application/json', schema: skema }, generation_config: { thinking_level: berpikir },
   // Soalnya tidak perlu disimpan di server Google untuk percakapan lanjutan.
   store: false,
