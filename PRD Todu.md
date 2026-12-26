@@ -305,7 +305,7 @@ Tiap langkah punya tanda selesai yang bisa dicoba langsung. Langkah berikutnya d
 | B1 | App Android, uji notifikasi dan sinkron latar | Notifikasi muncul tepat waktu selama 3 hari di HP sendiri |
 | B2 | Semua pengingat dan panduan langkah 7 | Absen, pre-test, dan deadline jalan dengan jadwal asli |
 | B3 | Bagikan dari WhatsApp | Pesan grup menjadi draf tugas |
-| B4 | Widget | Centang di widget ikut tercentang di app |
+| B4 | Widget | Centang di widget ikut tercentang di app. **Selesai 26 Desember 2026** |
 | C1 | Uji instruksi Gemini dengan 3 soal asli | Langkahnya dinilai masuk akal dan tidak ada bagian soal yang terlewat |
 | C2 | API key, pemecah projek, “Pecah lagi”, panduan langkah 6 | Dari unggah soal sampai jadwal tersimpan |
 | C3 | Cadangan baca jadwal dengan AI | Screenshot jadwal terbaca |
