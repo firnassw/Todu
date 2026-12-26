@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { layanan } from './supabase/functions/ai/layanan.ts';
+import { versiWeb } from './vite.web.ts';
 
 /** Layanan AI yang sama dengan di server, untuk akun percobaan. Key-nya dari uji-ai/kunci.txt, dan hanya bisa dipanggil app di laptop ini. */
 const aiCoba = (): Plugin => ({
@@ -30,11 +31,11 @@ const aiCoba = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [react(), aiCoba()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), aiCoba(), mode === 'web' && versiWeb()],
   // Hasil build Android ribuan berkas, dan memantaunya membuat server dev sibuk terus.
-  server: { port: 5183, watch: { ignored: ['**/android/**', '**/dist/**'] } },
-  // latar.html dijalankan app Android di latar belakang, tanpa tampilan.
-  build: { rolldownOptions: { input: { index: 'index.html', latar: 'latar.html' } } },
+  server: { port: 5183, watch: { ignored: ['**/android/**', '**/dist/**', '**/web/**'] } },
+  // latar.html dijalankan app Android di latar belakang, tanpa tampilan. Versi web tidak memakainya, lihat vite.web.ts.
+  build: mode === 'web' ? {} : { rolldownOptions: { input: { index: 'index.html', latar: 'latar.html' } } },
   test: { include: ['tes/**/*.test.ts'] },
-});
+}));

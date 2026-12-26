@@ -5,3 +5,5 @@ dist
 .env
 # API key Gemini dan soal pribadi untuk menguji AI.
 uji-ai/
+# Hasil build versi web dan sambungan ke Vercel.
+web/

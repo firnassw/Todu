@@ -100,6 +100,15 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 - Hasil Gemini selalu diperiksa: semua yang dikumpulkan harus punya langkah, diawali kata kerja, tidak memuat waktu, dan langkah pertamanya ringan. Kalau ada yang salah, Gemini diminta memperbaiki sekali.
 - **Menguji dengan soal asli:** taruh PDF, foto, atau .txt di `uji-ai/soal`, tempel API key di `uji-ai/kunci.txt`, lalu `npm run uji-ai`. Hasilnya ada di `uji-ai/hasil`. Satu soal yang berkasnya banyak ditaruh dalam satu folder. Untuk satu soal saja, tambahkan sebagian namanya: `npm run uji-ai -- spk`. Folder `uji-ai` tidak ikut disimpan di git.
 
+## Versi web
+
+- `npm run build:web` menghasilkan `web/.vercel/output`, mengikuti bentuk "Build Output" Vercel. Yang diunggah hanya hasil jadinya, tanpa kode sumber. Build-nya berhenti kalau `.env` kosong atau ada kunci rahasia yang ikut.
+- `npm run coba:web` membukanya di <http://localhost:5190> dengan aturan server yang sama seperti di Vercel.
+- `npm run pasang:web` membangun lalu memasangnya. Sekali saja sebelumnya: `npx vercel login`.
+- **Tanpa internet:** `src/sw.js` menyimpan semua berkasnya (sekitar 3 MB) sejak pertama dibuka. Halamannya tetap diambil dari internet dulu, jadi versi baru langsung terpakai. Kalau 3 detik tidak dijawab, yang tersimpan yang dibuka. Data pengguna tidak lewat sini, karena sudah ada di perangkat.
+- Pengaturan servernya (kode hanya boleh dari alamat sendiri, tidak muncul di pencarian, lama simpan berkas) ada di `vite.web.ts`.
+- Semua itu hanya aktif di `--mode web`, jadi app Android tidak berubah.
+
 ## App Android
 
 App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\Android` (JDK 21, Gradle, Android SDK), dan tidak memakai Android Studio.

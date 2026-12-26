@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:web": "tsc --noEmit && vite build --mode web",
+    "coba:web": "node skrip/coba-web.ts",
+    "pasang:web": "npm run build:web && npx vercel deploy --prebuilt --prod --cwd web",
     "test": "vitest run",
     "cek": "tsc --noEmit",
     "uji-ai": "node skrip/uji-ai.ts"

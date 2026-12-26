@@ -12,4 +12,7 @@ import './gaya/gerak.css';
 
 if (navigator.userAgent.includes('Windows')) document.documentElement.classList.add('windows');
 
+// Di HP, berkasnya sudah ada di dalam app. Di versi web, browser menyimpannya supaya Todu terbuka tanpa internet.
+if (import.meta.env.MODE === 'web') addEventListener('load', () => { navigator.serviceWorker?.register('/sw.js').catch(e => console.warn('Todu belum bisa dibuka tanpa internet.', e)); });
+
 createRoot(document.getElementById('akar')!).render(<StrictMode><App /></StrictMode>);

@@ -268,7 +268,7 @@ Satu kode web dipakai untuk laptop dan Android. Hanya widget dan proses latar be
 | Tampilan | React, Vite, CSS biasa | A |
 | Data di perangkat | IndexedDB lewat Dexie | A |
 | Server, data, dan akun | Supabase: Postgres dan Auth. Data tiap akun terpisah, pendaftaran ditutup dulu | A |
-| Hosting versi web | Netlify | A |
+| Hosting versi web | Vercel. Versi web tetap terbuka tanpa internet | A |
 | Tes | Vitest, untuk aturan tanggal, pembaca jadwal, dan sinkron | A |
 | App Android | Capacitor | B |
 | Notifikasi | Plugin Local Notifications dari Capacitor, dijadwalkan di HP | B |
