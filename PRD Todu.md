@@ -306,7 +306,7 @@ Tiap langkah punya tanda selesai yang bisa dicoba langsung. Langkah berikutnya d
 | B3 | Bagikan dari WhatsApp | **Dihapus 26 Desember 2026.** Tugas jarang datang dari WhatsApp, dan pesan teksnya tidak bisa dibagikan ke app lain |
 | B4 | Widget | Centang di widget ikut tercentang di app. **Selesai 26 Desember 2026** |
 | C1 | Uji instruksi Gemini dengan 3 soal asli | Langkahnya dinilai masuk akal dan tidak ada bagian soal yang terlewat |
-| C2 | API key, pemecah projek, “Pecah lagi”, panduan langkah 6 | Dari unggah soal sampai jadwal tersimpan |
+| C2 | API key, pemecah projek, “Pecah lagi”, panduan langkah 6 | Dari unggah soal sampai jadwal tersimpan. **Selesai 26 Desember 2026** |
 | C3 | Cadangan baca jadwal dengan AI | Screenshot jadwal terbaca |
 
 B1 didahulukan karena paling berisiko. C1 tidak butuh app, jadi bisa dikerjakan kapan saja.
