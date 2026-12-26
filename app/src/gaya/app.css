@@ -58,6 +58,11 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(var(--todu-blur-kaca));
   box-shadow: inset 0 1.2px 1.2px rgb(255 255 255 / .588), inset 0 -1px 1px rgb(255 255 255 / .275), inset 0 0 14px rgb(255 255 255 / .18);
 }
+/* Kaca yang berjajar memakai satu lapisan buram, lihat bagian/kaca.ts. */
+:where([data-kaca]) { position: relative; }
+[data-kaca] { isolation: isolate; }
+[data-kaca]::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--lebar); height: var(--tinggi); pointer-events: none; clip-path: var(--bentuk); backdrop-filter: blur(var(--todu-blur-kaca)); }
+[data-kaca] .kaca { backdrop-filter: none; }
 .kartu { border-radius: 28px; color: var(--todu-isi-utama); }
 .kartu.kaca { background: var(--todu-kaca-kartu); }
 [data-todu-isi='Di atas putih'] { color: var(--todu-isi-utama); }

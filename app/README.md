@@ -73,6 +73,7 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 - Waktu dan aturannya ada di bagian Gerak di `desain/GAYA-TODU.md`, kodenya di `gaya/gerak.css` dan `bagian/gerak.ts`.
 - Pindah layar memakai View Transitions. Browser yang belum mendukung langsung berganti tanpa gerak.
 - Batu berkedip dan bernapas lewat satu pewaktu acak, bukan animasi yang berputar terus, supaya baterai HP tidak terpakai saat layar diam. Jangan menambah animasi `infinite`.
+- Di app Android, semua efek buram dihitung ulang tiap ada yang bergerak, jadi jumlah kaca paling menentukan kelancaran. Kaca yang berjajar digabung jadi satu lapisan di `bagian/kaca.ts`. Deretan kaca baru tinggal ditambahkan ke daftar `DERETAN` di situ.
 - Tugas yang dicentang langsung tersimpan. Barisnya hanya ditahan sebentar di layar sampai geraknya selesai.
 
 ## Batu 3D

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { bacaTugas } from './aturan/bacaTugas';
 import { kelasHariIni, kelasTanggal, kesibukanTanggal } from './aturan/kelas';
 import { alamatTugas, kelompokDari, sisaWaktu, susunHariIni, susunItem, type Item, type Kelompok } from './aturan/tugas';
@@ -11,6 +11,7 @@ import { Karakter, Latar, Merek } from './bagian/Gambar';
 import { hidupkanBatu, pasangLirikan, senangkan } from './bagian/gerak';
 import { InputCepat } from './bagian/InputCepat';
 import { Judul } from './bagian/Judul';
+import { pasangKaca } from './bagian/kaca';
 import { Kepala, Menu, Pesan, useAlamat, type IsiPesan } from './bagian/Rangka';
 import { ambilAksi } from './data/aksi';
 import { apakahCoba, bacaSesi, keluar, KUNCI_AKUN, type Akun } from './data/akun';
@@ -65,6 +66,7 @@ export function App() {
   useEffect(pasangTombolKembali, []);
   useEffect(hidupkanBatu, []);
   useEffect(pasangLirikan, []);
+  useLayoutEffect(pasangKaca, []);
 
   if (!akun) return <Luar catatan={catatan} berhasil={a => atur({ akun: a, catatan: '' })} />;
   return <Dalam key={akun.id} akun={akun} sesiHabis={sesiHabis} keluar={() => { keluar(); location.hash = ''; atur({ akun: null, catatan: '' }); }} />;

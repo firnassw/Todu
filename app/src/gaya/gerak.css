@@ -22,6 +22,7 @@ main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas >
 main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(3) { --n: 2; }
 main :is(.gelembung, .pil, .hari, .pilih-deadline, .daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih):nth-child(4) { --n: 3; }
 main :is(.gelembung, .pil, .hari, .bulatan-deadline) { animation: tumbuh .32s calc(var(--n, 0) * 60ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+main [data-kaca]::before { animation: muncul .4s .08s backwards; }
 main .pilih-deadline > span:last-child { animation: muncul .32s calc(var(--n, 0) * 60ms) backwards; }
 main :is(.daftar > li, .daftar-kelas > li, .daftar-panduan > li, .langkah > li, .baris-pilih) { animation: geser .3s calc(var(--n, 0) * 60ms) cubic-bezier(.2, .8, .3, 1) backwards; }
 main .kartu { animation: datang .32s cubic-bezier(.2, .8, .3, 1) backwards; }
