@@ -55,7 +55,9 @@ export const JUDUL_PRETEST = 'Ada pre\u2060-\u2060test?';
 type KepalaPanduan = (nomor: number, judul: string, kembali?: () => void, /** null: langkah ini tidak bisa dilewati. */ lewat?: null) => ReactNode;
 type Props = { data: SemuaData; db: DbTodu; pesan: (p: IsiPesan) => void; /** Kalau dibuka dari Panduan awal, hasilnya jadi langkah 3. */ panduan?: { kepala: KepalaPanduan; selesai: () => void } };
 
-type Ai = { di: 'kirim'; /** Gambar yang ditempel langsung ke kotaknya. */ gambar?: File } | { di: 'proses'; ke: number; gambar: boolean } | { di: 'gagal'; jenis: JenisGalat | 'kosong'; ulang?: () => void };
+/** Jadwal yang panjang sering butuh beberapa screenshot di HP. */
+const PALING_BANYAK = 5;
+type Ai = { di: 'kirim'; /** Gambar yang ditempel langsung ke kotaknya. */ gambar?: File[] } | { di: 'proses'; ke: number; gambar: number } | { di: 'gagal'; jenis: JenisGalat | 'kosong'; ulang?: () => void };
 
 /** Disimpan di luar layarnya, supaya yang sudah terbaca tidak hilang waktu pengguna pergi mengisi API key dulu. */
 let simpanan: { db: DbTodu; teks: string; tabel: string[][] | null; baris: Baris[] | null } | null = null;
@@ -95,20 +97,21 @@ export function TempelJadwal({ data, db, pesan, panduan }: Props) {
 
   /* Baca dengan AI: hanya kalau pengguna menekan tombolnya */
 
-  const bacaAi = async (gambar?: File) => {
+  const bacaAi = async (gambar: File[] = []) => {
     henti.current?.abort();
     const { signal } = (henti.current = new AbortController());
     if (!data.kunciAi) return setAi({ di: 'gagal', jenis: 'key-kosong' });
-    setAi({ di: 'proses', ke: 0, gambar: !!gambar });
+    const n = gambar.length;
+    setAi({ di: 'proses', ke: 0, gambar: n });
     try {
-      const berkas = gambar ? await unggah([await siapkanFoto(gambar)], signal) : [];
-      setAi({ di: 'proses', ke: 1, gambar: !!gambar });
-      const kelas = await bacaJadwalAi({ teks: gambar ? '' : tanpaDataPribadi(teks), berkas }, signal);
+      const berkas = await unggah(await Promise.all(gambar.map(siapkanFoto)), signal);
+      setAi({ di: 'proses', ke: 1, gambar: n });
+      const kelas = await bacaJadwalAi({ teks: !n ? tanpaDataPribadi(teks) : n > 1 ? `${n} gambar terlampir adalah potongan dari satu jadwal yang sama. Isinya bisa tumpang tindih, jadi tulis tiap pertemuan sekali saja.` : '', berkas }, signal);
       signal.throwIfAborted();
       const r = gabungJadwal(baris ?? [], kelas);
       if (!r.baris.length) return setAi({ di: 'gagal', jenis: 'kosong' });
       let kunci = Math.max(-1, ...(baris ?? []).map(b => b.kunci));
-      const hasil = r.baris.map((b): Baris => ('kunci' in b ? b : { ...b, kunci: ++kunci, gambar: !!gambar }));
+      const hasil = r.baris.map((b): Baris => ('kunci' in b ? b : { ...b, kunci: ++kunci, gambar: n > 0 }));
       setBaris(hasil);
       setAi(null);
       if (!baris) return setCek(ulang && hasil.every(lengkap));
@@ -118,11 +121,11 @@ export function TempelJadwal({ data, db, pesan, panduan }: Props) {
       const jenis = e instanceof GalatAi ? e.jenis : 'rusak';
       if (jenis === 'key-kosong') await catatKunci(db, '');
       setAi({ di: 'gagal', jenis, ulang: () => bacaAi(gambar) });
-    } finally { if (gambar) hapusBerkas(); }
+    } finally { if (n) hapusBerkas(); }
   };
   const tutupAi = () => { henti.current?.abort(); setAi(null); };
-  const lembarKirim = ai?.di === 'kirim' && <LembarKirim adaTeks={!!teks.trim()} gambar={ai.gambar} kirim={bacaAi} tutup={() => setAi(null)} salah={() => pesan({ teks: 'Hanya gambar yang bisa dibaca' })} />;
-  if (ai?.di === 'proses') return <Proses mundur atas={ai.gambar ? 'Biasanya kurang dari 1 menit' : 'Tunggu sebentar'} judul="Membaca jadwal" daftar={[ai.gambar ? 'Mengirim screenshot' : 'Mengirim teks', 'Membaca hari, jam, dan ruang', 'Mencocokkan hasil']} ke={ai.ke} tutup={tutupAi} />;
+  const lembarKirim = ai?.di === 'kirim' && <LembarKirim adaTeks={!!teks.trim()} gambar={ai.gambar} kirim={bacaAi} tutup={() => setAi(null)} salah={teks => pesan({ teks })} />;
+  if (ai?.di === 'proses') return <Proses mundur atas={ai.gambar ? 'Biasanya kurang dari 1 menit' : 'Tunggu sebentar'} judul="Membaca jadwal" daftar={[ai.gambar > 1 ? `Mengirim ${ai.gambar} screenshot` : ai.gambar ? 'Mengirim screenshot' : 'Mengirim teks', 'Membaca hari, jam, dan ruang', 'Mencocokkan hasil']} ke={ai.ke} tutup={tutupAi} />;
   if (ai?.di === 'gagal') return <GagalMembaca jenis={ai.jenis} baris={baris} ulang={ai.ulang} pilihLagi={() => setAi({ di: 'kirim' })} tutup={() => setAi(null)} />;
 
   if (baris && cek) return <YangBerubah kepala={judul => panduan?.kepala(2, judul, () => { setBaris(null); setCek(false); }, null)} data={data} baris={baris as BarisLengkap[]} kembali={() => { setBaris(null); setCek(false); }} simpan={r => simpan(r, 'Jadwal diperbarui')} />;
@@ -145,7 +148,7 @@ export function TempelJadwal({ data, db, pesan, panduan }: Props) {
           ) : (
             <textarea value={teks} aria-label="Tabel jadwal" placeholder="Tempel tabel jadwal" spellCheck={false}
               onChange={e => { setTeks(e.target.value); setGagal(false); }}
-              onPaste={e => { const gambar = [...e.clipboardData.files].find(apakahFoto); if (gambar) { e.preventDefault(); return setAi({ di: 'kirim', gambar }); } if (teks.trim()) return; e.preventDefault(); tempel(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html')); }} />
+              onPaste={e => { const gambar = [...e.clipboardData.files].filter(apakahFoto).slice(0, PALING_BANYAK); if (gambar.length) { e.preventDefault(); return setAi({ di: 'kirim', gambar }); } if (teks.trim()) return; e.preventDefault(); tempel(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html')); }} />
           )}
           <div className="bawah-kotak">
             {gagal ? <span role="alert"><Tanda jenis="telat" ikon="salah">Tidak ada jadwal yang terbaca</Tanda></span> : <span>{pratinjau.length ? jumlah(pratinjau.length, pratinjau.length > 8 ? 'baris, geser untuk melihat sisanya' : 'baris') : terisi ? 'Belum terbaca sebagai tabel' : 'Belum ada isi'}</span>}
@@ -161,14 +164,14 @@ export function TempelJadwal({ data, db, pesan, panduan }: Props) {
 }
 
 /** Selalu muncul sebelum jadwalnya dikirim, dengan pilihan teks atau screenshot. */
-function LembarKirim({ adaTeks, gambar, kirim, tutup, salah }: { adaTeks: boolean; gambar?: File; kirim: (gambar?: File) => void; tutup: () => void; salah: () => void }) {
-  const alat = useLaptop() ? 'laptop' : 'galeri', [pemilih, buka] = usePemilih(([f]) => (apakahFoto(f) ? kirim(f) : salah()));
+function LembarKirim({ adaTeks, gambar, kirim, tutup, salah }: { adaTeks: boolean; gambar?: File[]; kirim: (gambar?: File[]) => void; tutup: () => void; salah: (teks: string) => void }) {
+  const alat = useLaptop() ? 'laptop' : 'galeri', [pemilih, buka] = usePemilih(f => (!f.every(apakahFoto) ? salah('Hanya gambar yang bisa dibaca') : f.length > PALING_BANYAK ? salah(`Paling banyak ${PALING_BANYAK} screenshot`) : kirim(f)));
   return (
     <Lembar judul="Hapus data pribadi dulu" keterangan="Jadwalmu dikirim ke Gemini untuk dibaca. Pastikan nama, NIM, dan nomor telepon sudah tidak ada." tutup={tutup} tanpaFokus>
       <div className="pilihan-lembar">
         {gambar ? <BarisPilih terbalik ikon="foto" warna="kuning" isi="Kirim screenshot ini" judul="Gambar yang baru kamu tempel" tekan={() => kirim(gambar)} /> : <>
           {adaTeks && <BarisPilih terbalik ikon="catatan" warna="kuning" isi="Kirim teks tadi" judul="Teks yang sudah kamu tempel" tekan={() => kirim()} />}
-          <BarisPilih terbalik ikon="foto" warna="kuning" isi="Kirim screenshot" judul={`Pilih gambar jadwal dari ${alat}`} tekan={() => buka('foto', false)} />
+          <BarisPilih terbalik ikon="foto" warna="kuning" isi="Kirim screenshot" judul={`Dari ${alat}, boleh sampai ${PALING_BANYAK} sekaligus`} tekan={() => buka('foto')} />
         </>}
       </div>
       <div className="aksi"><button type="button" className="tombol" onClick={tutup}>Batal</button></div>

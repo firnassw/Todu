@@ -94,11 +94,11 @@ export const AksiLayar = ({ teks, bisa = true, tekan, batal, lain }: { teks: str
 );
 
 /** Pemilih file yang tersembunyi, dan cara membukanya. */
-export function usePemilih(terima: (f: File[]) => void): [ReactNode, (jenis: 'pdf' | 'foto', banyak?: boolean) => void] {
+export function usePemilih(terima: (f: File[]) => void): [ReactNode, (jenis: 'pdf' | 'foto') => void] {
   const ref = useRef<HTMLInputElement>(null);
   return [
     <input ref={ref} type="file" hidden onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) terima(f); }} />,
-    (jenis, banyak = jenis === 'foto') => { const e = ref.current!; e.accept = jenis === 'pdf' ? 'application/pdf,.pdf' : 'image/*'; e.multiple = banyak; e.click(); },
+    jenis => { const e = ref.current!; e.accept = jenis === 'pdf' ? 'application/pdf,.pdf' : 'image/*'; e.multiple = jenis === 'foto'; e.click(); },
   ];
 }
 

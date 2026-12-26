@@ -45,6 +45,11 @@ describe('menggabungkan dengan yang sudah terbaca', () => {
     expect(r).toEqual({ baris: [JARKOM, MSPD, b('KAI', 4, '08.00', '09.40', 'Gd.A-104')], terisi: 0, baru: 1 });
   });
 
+  it('beberapa screenshot yang tumpang tindih tidak menggandakan kelas', () => {
+    const potong = b('Jaringan Komputer', 1, null, null), r = gabungJadwal([], [JARKOM, potong, b('KAI', 4, '08.00', '09.40'), b('JARKOM', 1, '08.00', '09.40', 'Gd.B-201'), b('Jarkom', 3, '10.00', '11.45'), b('SPK', 3, '12.50', null)]);
+    expect(r.baris.map(x => [x.nama, x.hari, x.mulai])).toEqual([['Jarkom', 1, '08.00'], ['KAI', 4, '08.00'], ['Jarkom', 3, '10.00'], ['SPK', 3, '12.50']]);
+  });
+
   it('dari nol, semuanya masuk termasuk yang belum lengkap', () => {
     expect(gabungJadwal([], [JARKOM, b('SPK', 3, null, null)])).toMatchObject({ terisi: 0, baru: 2 });
   });

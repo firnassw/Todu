@@ -182,8 +182,10 @@ const utuh = (b: BarisJadwal) => !!b.nama && b.hari !== null && !!b.mulai && !!b
  * Kelas yang sama sekali belum ada ikut ditambahkan kalau isinya lengkap.
  */
 export function gabungJadwal<T extends BarisJadwal>(lama: T[], ai: BarisJadwal[]): { baris: (T | BarisJadwal)[]; terisi: number; baru: number } {
-  const dari = ai.map(b => ({ ...b, nama: rapikanNama(b.nama), ruang: rapikanRuang(b.ruang) })), dipakai = new Set<BarisJadwal>();
   const cocok = (l: BarisJadwal, b: BarisJadwal) => (!l.nama || namaSama(l.nama, b.nama)) && (l.hari === null || b.hari === null || l.hari === b.hari) && (!l.mulai || !b.mulai || l.mulai === b.mulai);
+  const semua = ai.map(b => ({ ...b, nama: rapikanNama(b.nama), ruang: rapikanRuang(b.ruang) })), dipakai = new Set<BarisJadwal>();
+  // Baris yang terpotong di tepi satu screenshot biasanya utuh di screenshot berikutnya.
+  const dari = semua.filter((b, n) => (utuh(b) ? !semua.slice(0, n).some(x => utuh(x) && cocok(b, x)) : !semua.some(x => x !== b && utuh(x) && cocok(b, x))));
   for (const l of lama.filter(utuh)) for (const b of dari) if (b.hari === l.hari && (b.mulai === l.mulai || (namaSama(l.nama, b.nama) && !b.mulai))) dipakai.add(b);
   let terisi = 0;
   const baris: (T | BarisJadwal)[] = lama.map(l => {
