@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bacaSoal, GagalAi, MODEL, pemanggil, POIN, susunLangkah, type Berkas, type Masukan } from '../supabase/functions/pecah/pecah.ts';
+import { bacaSoal, GagalAi, INSTRUKSI_BACA, pemanggil, POIN, susunLangkah, type Berkas, type Masukan } from '../supabase/functions/pecah/pecah.ts';
 
 const FOLDER = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'uji-ai'), SOAL = join(FOLDER, 'soal'), HASIL = join(FOLDER, 'hasil'), KUNCI = join(FOLDER, 'kunci.txt');
 const JENIS: Record<string, string> = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic' };
@@ -44,16 +44,21 @@ const CONTOH: Masukan = { nama: 'Projek akhir RKPL', soal: 'Bikin web pemesanan.
 const daftar: [string, () => Masukan][] = process.argv.includes('--contoh') ? [['contoh', () => CONTOH]] : readdirSync(SOAL).filter(f => !f.startsWith('.')).sort().map(f => [f, () => bacaBerkas(join(SOAL, f))]);
 if (!daftar.length) berhenti(`Belum ada soal. Taruh PDF, foto, atau .txt di ${SOAL}`);
 
-const model = process.env.TODU_MODEL ?? MODEL, TANYA = { progres: 'Sudah sampai mana?', kelompok: 'Sendiri atau berkelompok?', dikumpulkan: 'Apa saja yang dikumpulkan?' };
+const model = process.env.TODU_MODEL?.split(','), TANYA = { progres: 'Sudah sampai mana?', kelompok: 'Sendiri atau berkelompok?', dikumpulkan: 'Apa saja yang dikumpulkan?' };
+/** Mencatat lama tiap panggilan, supaya kelihatan model mana yang penuh atau lambat. */
+const ambil: typeof fetch = async (alamat, o) => {
+  const mulai = Date.now(), p = JSON.parse(o?.body as string), nama = `${p.system_instruction === INSTRUKSI_BACA ? 'baca' : 'susun'} ${p.model}`, catat = (hasil: string | number) => console.error(`  ${nama}: ${hasil}, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
+  try { const r = await fetch(alamat, o); catat(r.status); return r; } catch (e) { catat(`${(e as Error).name} ${((e as Error).cause as { code?: string } | undefined)?.code ?? ''}`); throw e; }
+};
 let gagal = 0;
-for (const [nama, ambil] of daftar) {
+for (const [nama, bacaMasukan] of daftar) {
   let token = 0;
-  const mulai = Date.now(), panggil = pemanggil(kunci, n => { token += n; });
+  const mulai = Date.now(), dipakai: string[] = [], panggil = pemanggil(kunci, { model, ambil, dijawab: (nama, n) => { token += n; dipakai.push(nama.replace('gemini-', '')); } });
   try {
-    const m = ambil(), baca = await bacaSoal(m, panggil, model), { hasil, masalah, sebelum } = await susunLangkah(m, panggil, model), semua = hasil.tahap.flatMap(t => t.langkah);
+    const m = bacaMasukan(), [baca, { hasil, masalah, sebelum }] = await Promise.all([bacaSoal(m, panggil), susunLangkah(m, panggil)]), semua = hasil.tahap.flatMap(t => t.langkah);
     const poin = semua.reduce((n, l) => n + POIN[l.ukuran], 0);
     const isi = [
-      `# ${m.nama}`, '', `${semua.length} langkah, ${poin} poin. ${Math.round((Date.now() - mulai) / 1000)} detik, ${token} token, ${model}.`, '',
+      `# ${m.nama}`, '', `${semua.length} langkah, ${poin} poin. ${Math.round((Date.now() - mulai) / 1000)} detik, ${token} token, dijawab ${dipakai.join(', ')}.`, '',
       `**Yang harus dikumpulkan:** ${hasil.dikumpulkan.map((d, n) => `${n + 1}. ${d}`).join('; ')}`, '',
       `**Yang akan ditanyakan app:** ${baca.belumJelas.map(p => TANYA[p]).join(' ') || 'tidak ada'}`, '',
       ...hasil.tahap.flatMap(t => [`## ${t.nama}`, '', ...t.langkah.map(l => `- [ ] ${l.nama} (${l.ukuran}, untuk ${l.untuk.join(', ') || '-'})`), '']),

@@ -38,11 +38,18 @@ describe('pemeriksa hasil', () => {
     ['langkah pertama berat', h => { h.tahap[0].langkah[0].ukuran = 'besar'; }, 'Langkah pertama harus ringan'],
     ['dobel', h => { h.tahap[2].langkah.push(l('buat halaman login')); }, 'lebih dari sekali'],
     ['tanpa uji', h => { h.tahap[2].langkah.shift(); }, 'uji coba atau revisi'],
+    ['cek dan pengumpulan digabung', h => { h.tahap[2].langkah.at(-1)!.nama = 'Uji dan kumpul web'; }, 'dua pekerjaan'],
+    ['mencari data bukan mengumpulkan projek', h => { h.tahap[2].langkah.at(-1)!.nama = 'Kumpulkan data pelanggan'; }, 'Belum ada langkah untuk mengumpulkan'],
+    ['terlalu sedikit', h => { h.tahap.splice(1, 1); }, 'terlalu sedikit'],
     ['tanpa pengumpulan', h => { h.tahap[2].langkah.pop(); }, 'mengumpulkan'],
   ])('%s', (_, f, pesan) => { expect(ubah(f).join(' ')).toContain(pesan); });
 
   it('kata kerja yang mirip kata benda tidak salah tuduh', () => {
-    for (const nama of ['Pelajari contoh laporan', 'Perbaiki tampilan', 'Rancang basis data', 'Desain layar utama', 'Pasang fitur login', 'Pilih topik makalah', 'Periksa sitasi', 'Pecah data latih']) expect(ubah(h => { h.tahap[1].langkah[0].nama = nama; }), nama).toEqual([]);
+    for (const nama of ['Pelajari contoh laporan', 'Perbaiki tampilan', 'Rancang basis data', 'Desain layar utama', 'Pasang fitur login', 'Pilih topik makalah', 'Periksa sitasi', 'Pecah data latih', 'Petakan pesaing', 'Perkirakan biaya', 'Persiapkan slide', 'Perhatikan format sitasi']) expect(ubah(h => { h.tahap[1].langkah[0].nama = nama; }), nama).toEqual([]);
+  });
+
+  it('kata benda berawalan pe- dikenali', () => {
+    for (const nama of ['Pembuatan tabel', 'Pengecekan data', 'Perancangan tabel', 'Perbaikan laporan', 'Pelaksanaan survei', 'Penyusunan bab 1']) expect(ubah(h => { h.tahap[1].langkah[0].nama = nama; }).join(), nama).toContain('kata kerja');
   });
 
   it('yang disebut pengguna harus ada, dan bagiannya harus punya langkah', () => {
@@ -91,17 +98,37 @@ describe('menyusun dan memperbaiki', () => {
 
 describe('memanggil dan gagal', () => {
   const balas = (status: number, isi: unknown) => new Response(JSON.stringify(isi), { status });
-  const gagal = async (r: () => Response) => { const ambil = vi.fn(async () => r()); const e = await pemanggil('kunci-rahasia', undefined, ambil as never, async () => {})(permintaanSusun(M)).catch(e => e); return [(e as GagalAi).jenis, ambil.mock.calls.length, String(e)]; };
+  const gagal = async (r: () => Response) => { const ambil = vi.fn(async () => r()); const e = await pemanggil('kunci-rahasia', { ambil: ambil as never, tunda: async () => {} })(permintaanSusun(M)).catch(e => e); return [(e as GagalAi).jenis, ambil.mock.calls.length, String(e)]; };
 
   it('key salah, jatah habis, dan sibuk dibedakan. Hanya yang sibuk dicoba lagi', async () => {
     expect((await gagal(() => balas(401, { error: { code: 'authentication', message: 'invalid' } }))).slice(0, 2)).toEqual(['key-salah', 1]);
-    expect((await gagal(() => balas(429, { error: { code: 'quota_exceeded', message: 'daily' } }))).slice(0, 2)).toEqual(['jatah-habis', 1]);
-    expect((await gagal(() => balas(429, { error: { code: 'rate_limit_exceeded', message: 'pelan' } }))).slice(0, 2)).toEqual(['sibuk', 3]);
-    expect((await gagal(() => balas(503, 'bukan json'))).slice(0, 2)).toEqual(['sibuk', 3]);
+    expect((await gagal(() => balas(429, { error: { code: 'quota_exceeded', message: 'daily' } }))).slice(0, 2)).toEqual(['jatah-habis', 3]);
+    expect((await gagal(() => balas(429, { error: { code: 'rate_limit_exceeded', message: 'pelan' } }))).slice(0, 2)).toEqual(['sibuk', 6]);
+    expect((await gagal(() => balas(503, 'bukan json'))).slice(0, 2)).toEqual(['sibuk', 6]);
     expect((await gagal(() => balas(400, { error: { code: 'content_blocked', message: 'x' } }))).slice(0, 2)).toEqual(['ditolak', 1]);
     const putus = await gagal(() => { throw new Error('header x-goog-api-key: kunci-rahasia'); });
     expect(putus[0]).toBe('sibuk');
     expect(putus[2]).not.toContain('kunci-rahasia');
+  });
+
+  it('model yang penuh diganti model berikutnya', async () => {
+    const dipakai: string[] = [], ambil = async (_: unknown, o: RequestInit) => { const { model } = JSON.parse(o.body as string); dipakai.push(model); return model === 'gemini-3.6-flash' ? balas(200, jawab(BAIK)) : balas(503, { error: { code: 'service_unavailable', message: 'high demand' } }); };
+    const panggil = pemanggil('k', { ambil: ambil as never, tunda: async () => {} });
+    expect(await panggil(permintaanSusun(M))).toEqual(BAIK);
+    expect(dipakai).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
+    await panggil(permintaanSusun(M));
+    expect(dipakai.slice(2), 'yang barusan penuh tidak dicoba duluan').toEqual(['gemini-3.6-flash']);
+  });
+
+  it('jatah harian yang habis di satu model tidak menghentikan model lain, dan tidak dicoba lagi', async () => {
+    // Jawaban asli Gemini saat jatah harian habis, 26 Desember 2026.
+    const habis = () => new Response(JSON.stringify({ error: { code: 'too_many_requests', message: 'Rate limit exceeded for model gemini-3.8-flash (limit: 20 requests per day on Free Tier).' } }), { status: 429, headers: { 'retry-after': '78804' } });
+    const dipakai: string[] = [], ambil = async (_: unknown, o: RequestInit) => { const { model } = JSON.parse(o.body as string); dipakai.push(model); return model === 'gemini-3.8-flash' ? habis() : balas(200, jawab(BAIK)); };
+    const panggil = pemanggil('k', { ambil: ambil as never, tunda: async () => {} });
+    await panggil(permintaanSusun(M));
+    await panggil(permintaanSusun(M));
+    expect(dipakai).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.6-flash']);
+    expect((await gagal(habis)).slice(0, 2)).toEqual(['jatah-habis', 3]);
   });
 
   it('galat dari gerbang Google bentuknya lain, dan tetap dikenali', async () => {
@@ -110,7 +137,7 @@ describe('memanggil dan gagal', () => {
     expect((await gagal(() => balas(400, salah))).slice(0, 2)).toEqual(['key-salah', 1]);
     const harian = [{ error: { code: 429, message: 'x', status: 'RESOURCE_EXHAUSTED', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }], menit = [{ error: { code: 429, status: 'RESOURCE_EXHAUSTED', details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }] } }];
     expect((await gagal(() => balas(429, harian)))[0]).toBe('jatah-habis');
-    expect((await gagal(() => balas(429, menit))).slice(0, 2)).toEqual(['sibuk', 3]);
+    expect((await gagal(() => balas(429, menit))).slice(0, 2)).toEqual(['sibuk', 6]);
     expect((await gagal(() => balas(400, [{ error: { code: 400, message: 'x', status: 'INVALID_ARGUMENT' } }])))[0]).toBe('rusak');
   });
 
@@ -118,9 +145,9 @@ describe('memanggil dan gagal', () => {
     expect(bacaJawaban(jawab({ a: 1 }))).toEqual({ a: 1 });
     expect(() => bacaJawaban(jawab({ a: 1 }, 'incomplete'))).toThrow('belum lengkap');
     expect(() => bacaJawaban({ status: 'completed', steps: [] })).toThrow('kosong');
-    const ambil = vi.fn(async (..._: unknown[]) => balas(200, jawab(BAIK))), token = vi.fn();
-    expect(await pemanggil('k', token, ambil as never)(permintaanSusun(M))).toEqual(BAIK);
-    expect(token).toHaveBeenCalledWith(900);
+    const ambil = vi.fn(async (..._: unknown[]) => balas(200, jawab(BAIK))), dijawab = vi.fn();
+    expect(await pemanggil('k', { dijawab, ambil: ambil as never })(permintaanSusun(M))).toEqual(BAIK);
+    expect(dijawab).toHaveBeenCalledWith('gemini-3.8-flash', 900);
     expect((ambil.mock.calls[0][1] as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'k' });
   });
 });

@@ -90,6 +90,7 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 
 - Instruksi, bentuk jawaban, dan pemeriksanya ada di `supabase/functions/pecah/pecah.ts`. Berkas yang sama dipakai alat uji di laptop, dan nanti Edge Function di server.
 - Memakai Interactions API Gemini, dengan `store: false`. Di paket gratis, isi yang dikirim boleh dipakai Google untuk memperbaiki produknya.
+- **Jatah gratis Gemini 20 permintaan sehari untuk `gemini-3.8-flash`** (dilihat 26 Desember 2026), dan jatahnya dihitung per model. Satu projek memakai 2 sampai 3 permintaan. Model yang penuh atau habis diganti model berikutnya di `MODEL`.
 - Hasil Gemini selalu diperiksa: semua yang dikumpulkan harus punya langkah, diawali kata kerja, tidak memuat waktu, dan langkah pertamanya ringan. Kalau ada yang salah, Gemini diminta memperbaiki sekali.
 - **Menguji dengan soal asli:** taruh PDF, foto, atau .txt di `uji-ai/soal`, tempel API key di `uji-ai/kunci.txt`, lalu `npm run uji-ai`. Hasilnya ada di `uji-ai/hasil`. Satu soal yang berkasnya banyak ditaruh dalam satu folder. Folder `uji-ai` tidak ikut disimpan di git.
 

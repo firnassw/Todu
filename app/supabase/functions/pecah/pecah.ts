@@ -18,7 +18,10 @@ export type LangkahAi = { nama: string; ukuran: Ukuran; /** Nomor di daftar diku
 export type HasilAi = { dikumpulkan: string[]; tahap: { nama: string; langkah: LangkahAi[] }[] };
 export type HasilBaca = { dikumpulkan: string[]; belumJelas: Pertanyaan[] };
 
-export const MODEL = 'gemini-3.8-flash';
+/** Dari yang paling pintar. Kalau yang satu sedang penuh, dipakai berikutnya, karena di paket gratis itu sering terjadi. */
+export const MODEL = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+/** Lama menunggu satu jawaban. Soal yang panjang biasanya selesai dalam 20 sampai 40 detik. */
+const PALING_LAMA = 90_000;
 export const ALAMAT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const SAYA = 'saya';
 
@@ -41,16 +44,23 @@ Baca soalnya, lalu kembalikan dua hal.
 export const INSTRUKSI_SUSUN = `${DASAR}
 
 Pecah projeknya menjadi langkah kecil. Kerjakan berurutan:
-1. Daftar semua yang harus dikumpulkan dan dinilai ke "dikumpulkan". Teliti sampai syarat kecilnya, misalnya jumlah tabel, jumlah halaman, video, atau presentasi.
+1. Isi "dikumpulkan" dengan semua yang harus dikumpulkan, disyaratkan, dan dinilai. Satu butir untuk satu hal, masing-masing frasa pendek:
+   - benda yang dikumpulkan, misalnya "Laporan";
+   - syarat berkas dan isinya, misalnya "Maksimal 10 halaman", "Pakai template panitia", "Minimal 5 tabel";
+   - tiap kriteria penilaian beserta bobotnya kalau ada, misalnya "Analisis masalah (25%)";
+   - pertanyaan yang harus dijawab, kalau soalnya berupa kasus.
+   Batas berupa angka ditulis persis seperti di soal dan jadi butir sendiri. Contoh: "Maksimal 1 slide di luar sampul". Cari juga di bagian kecil seperti ketentuan berkas. Langkahnya tidak boleh melanggar batas itu: kalau hanya boleh 1 slide, jangan menyuruh membuat beberapa slide.
 2. Bayangkan hasil akhirnya sudah jadi, lalu susun langkahnya mundur sampai ke langkah pertama.
 3. Tulis langkahnya maju, dikelompokkan dalam 3 sampai 5 tahap.
 
 Aturan langkah:
 - Diawali kata kerja perintah, dan jelas kapan selesainya. Benar: "Buat halaman login", "Tulis bab metode", "Uji 5 skenario pemesanan". Salah: "Kerjakan aplikasi", "Pembuatan laporan", "Lanjutkan projek".
-- Paling panjang 45 huruf, dan tidak memuat dua pekerjaan yang berbeda.
+- Menyebut benda atau topik dari soalnya, supaya orang yang belum membaca soal pun tahu apa yang dikerjakan. Benar: "Bandingkan 3 pesaing layanan kanker". Salah: "Bedah data", "Rancang strategi".
+- Paling panjang 60 huruf, dan tidak memuat dua pekerjaan yang berbeda.
+- Projek biasa butuh 8 sampai 20 langkah. Bobot nilai yang besar mendapat langkah lebih banyak.
 - Ukuran: "kecil" sampai 1 jam, "sedang" 1 sampai 2 jam, "besar" 2 sampai 3 jam. Yang lebih dari 3 jam dipecah lagi.
 - Langkah pertama ringan, ukurannya "kecil".
-- Uji coba, revisi, dan pengumpulan punya langkah sendiri di akhir.
+- Uji coba atau cek ulang, revisi, dan pengumpulan masing-masing punya langkah sendiri di akhir, tidak digabung.
 - "untuk" berisi nomor di daftar "dikumpulkan" yang dibantu langkah itu, mulai dari 1. Tiap nomor harus dipakai paling sedikit satu langkah.
 - "oleh" berisi siapa yang mengerjakan. "${SAYA}" berarti pengguna. Kalau bagian pengguna disebut, langkah untuk bagian itu "${SAYA}" dan sisanya untuk temannya.
 - Jangan menulis tanggal, hari, atau minggu keberapa. App yang menghitungnya.
@@ -93,20 +103,20 @@ function bahan({ nama, soal, berkas = [], jawaban = {}, poin, kebiasaan }: Masuk
   return [...berkas.map((b): Isi => ({ type: b.mime === 'application/pdf' ? 'document' : 'image', data: b.data, mime_type: b.mime })), { type: 'text', text: baris.filter(Boolean).join('\n\n') }];
 }
 
-const permintaan = (instruksi: string, input: Isi[], skema: object, berpikir: string, model = MODEL) => ({
-  model, system_instruction: instruksi, input, response_format: { type: 'text', mime_type: 'application/json', schema: skema }, generation_config: { thinking_level: berpikir },
+const permintaan = (instruksi: string, input: Isi[], skema: object, berpikir: string) => ({
+  model: MODEL[0], system_instruction: instruksi, input, response_format: { type: 'text', mime_type: 'application/json', schema: skema }, generation_config: { thinking_level: berpikir },
   // Soalnya tidak perlu disimpan di server Google untuk percakapan lanjutan.
   store: false,
 });
 export type Permintaan = ReturnType<typeof permintaan>;
 
-export const permintaanBaca = (m: Masukan, model?: string) => permintaan(INSTRUKSI_BACA, bahan(m), SKEMA_BACA, 'low', model);
+export const permintaanBaca = (m: Masukan) => permintaan(INSTRUKSI_BACA, bahan(m), SKEMA_BACA, 'low');
 
 /** perbaiki: hasil sebelumnya beserta yang masih salah. */
-export function permintaanSusun(m: Masukan, model?: string, perbaiki?: { hasil: HasilAi; masalah: string[] }) {
+export function permintaanSusun(m: Masukan, perbaiki?: { hasil: HasilAi; masalah: string[] }) {
   const input = bahan(m);
   if (perbaiki) input.push({ type: 'text', text: `Ini susunanmu sebelumnya:\n${JSON.stringify(perbaiki.hasil)}\n\nPerbaiki hal berikut, dan biarkan yang lain:\n${perbaiki.masalah.map(x => `- ${x}`).join('\n')}` });
-  return permintaan(INSTRUKSI_SUSUN, input, skemaSusun([SAYA, ...(m.jawaban?.teman ?? [])]), 'medium', model);
+  return permintaan(INSTRUKSI_SUSUN, input, skemaSusun([SAYA, ...(m.jawaban?.teman ?? [])]), 'medium');
 }
 
 /* Memanggil Gemini */
@@ -114,12 +124,14 @@ export function permintaanSusun(m: Masukan, model?: string, perbaiki?: { hasil: 
 export type JenisGagal = 'key-salah' | 'jatah-habis' | 'sibuk' | 'ditolak' | 'rusak';
 export class GagalAi extends Error {
   jenis: JenisGagal;
-  constructor(jenis: JenisGagal, pesan: string) { super(pesan); this.jenis = jenis; }
+  /** Berapa detik lagi boleh dicoba, kalau Gemini menyebutnya. */
+  tunggu: number;
+  constructor(jenis: JenisGagal, pesan: string, tunggu = 0) { super(pesan); this.jenis = jenis; this.tunggu = tunggu; }
 }
 
-function jenisGagal(status: number, kode: string): JenisGagal {
+function jenisGagal(status: number, kode: string, tunggu = 0): JenisGagal {
   if (status === 401 || status === 403 || /^(?:authentication|permission_denied|API_KEY_\w+)$/.test(kode)) return 'key-salah';
-  if (status === 402 || /quota_exceeded|PerDay/.test(kode)) return 'jatah-habis';
+  if (status === 402 || /quota_exceeded|PerDay/.test(kode) || (status === 429 && tunggu >= HABIS)) return 'jatah-habis';
   if (status === 429 || status === 408 || status >= 500) return 'sibuk';
   return /safety|blocked|prohibited|recitation|spii|blocklist/.test(kode) ? 'ditolak' : 'rusak';
 }
@@ -150,22 +162,41 @@ export function bacaJawaban(j: JawabanGemini): unknown {
 
 export type Panggil = (p: Permintaan) => Promise<unknown>;
 
-/** Yang sibuk dicoba lagi dua kali, makin lama jedanya. Kesalahan lain langsung dilaporkan. token: dipanggil dengan jumlah token tiap jawaban. */
-export const pemanggil = (kunci: string, token?: (n: number) => void, ambil: typeof fetch = fetch, tunda = (ms: number) => new Promise(r => setTimeout(r, ms))): Panggil => async p => {
-  for (let ke = 0; ; ke++) {
-    try {
-      const r = await ambil(ALAMAT, { method: 'POST', headers: { 'x-goog-api-key': kunci, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' }, body: JSON.stringify(p) });
-      const j = (await r.json().catch(() => ({}))) as JawabanGemini;
-      if (!r.ok) { const { kode, pesan } = bacaGalat(j); throw new GagalAi(jenisGagal(r.status, kode), pesan ?? `Gemini menjawab ${r.status}`); }
-      token?.(j.usage?.total_tokens ?? 0);
-      return bacaJawaban(j);
-    } catch (e) {
-      // Pesan aslinya tidak diteruskan kalau bukan dari Gemini, supaya key di header tidak pernah ikut tercetak.
-      const g = e instanceof GagalAi ? e : new GagalAi('sibuk', 'Tidak bisa terhubung ke Gemini');
-      if (g.jenis !== 'sibuk' || ke === 2) throw g;
-      await tunda(2000 * 2 ** ke + Math.random() * 1000);
+type Pilihan = { model?: string[]; /** Dipanggil tiap ada jawaban. */ dijawab?: (model: string, token: number) => void; ambil?: typeof fetch; tunda?: (ms: number) => Promise<unknown> };
+
+/** Model yang harus ditunggu lebih lama dari ini dianggap habis untuk hari ini. */
+const HABIS = 600;
+
+/**
+ * Jatah gratisnya per model, 20 permintaan sehari untuk yang paling pintar, dan berkas yang besar lama dikirimnya.
+ * Karena itu model yang penuh ditaruh paling belakang, dan yang jatahnya habis tidak dicoba lagi.
+ * Kalau semuanya penuh, daftarnya diulang sekali setelah jeda. Kesalahan lain langsung dilaporkan.
+ */
+export const pemanggil = (kunci: string, { model = MODEL, dijawab, ambil = fetch, tunda = ms => new Promise(r => setTimeout(r, ms)) }: Pilihan = {}): Panggil => {
+  const bolehLagi = new Map<string, number>(), tunggu = (m: string) => Math.max(0, ((bolehLagi.get(m) ?? 0) - Date.now()) / 1000);
+  return async p => {
+    let terakhir = new GagalAi('jatah-habis', 'Jatah semua model habis');
+    for (let putaran = 0; putaran < 2; putaran++) {
+      const siap = model.filter(m => tunggu(m) < HABIS).sort((a, b) => Number(tunggu(a) > 0) - Number(tunggu(b) > 0));
+      if (putaran && siap.length) await tunda(8000);
+      for (const dipakai of siap) {
+        try {
+          const r = await ambil(ALAMAT, { method: 'POST', headers: { 'x-goog-api-key': kunci, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' }, body: JSON.stringify({ ...p, model: dipakai }), signal: AbortSignal.timeout(PALING_LAMA) });
+          const j = (await r.json().catch(() => ({}))) as JawabanGemini;
+          if (!r.ok) { const { kode, pesan } = bacaGalat(j), detik = Number(r.headers.get('retry-after')) || 0; throw new GagalAi(jenisGagal(r.status, kode, detik), pesan ?? `Gemini menjawab ${r.status}`, detik); }
+          const isi = bacaJawaban(j);
+          dijawab?.(dipakai, j.usage?.total_tokens ?? 0);
+          return isi;
+        } catch (e) {
+          // Pesan aslinya tidak diteruskan kalau bukan dari Gemini, supaya key di header tidak pernah ikut tercetak.
+          terakhir = e instanceof GagalAi ? e : new GagalAi('sibuk', 'Tidak bisa terhubung ke Gemini');
+          if (terakhir.jenis !== 'sibuk' && terakhir.jenis !== 'jatah-habis') throw terakhir;
+          bolehLagi.set(dipakai, Date.now() + Math.max(terakhir.jenis === 'jatah-habis' ? 3600 : 60, terakhir.tunggu) * 1000);
+        }
+      }
     }
-  }
+    throw terakhir;
+  };
 };
 
 /* Memeriksa hasil */
@@ -189,9 +220,13 @@ export function rapikanHasil(v: unknown, m: Masukan): HasilAi {
 
 const BULAN = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember';
 const WAKTU = new RegExp(String.raw`\b(?:\d{1,2}\s+(?:${BULAN})|senin|selasa|rabu|kamis|jumat|sabtu|hari\s+ke-?\s?\d+|(?:minggu|pekan)\s+(?:ke-?\s?\d+|pertama|kedua|ketiga|keempat|terakhir)|besok|lusa)\b`, 'i');
-/** "Pembuatan laporan" dan "Laporan akhir" bukan perintah. */
-const BUKAN_PERINTAH = /^(?:pe(?:m|n|ng|ny|r)?[a-z]{3,}an|(?:laporan|aplikasi|slide|dokumen|fitur|halaman|database|basis|tabel|bab|makalah|proposal|video|poster|kuesioner|hasil|tugas|projek|proyek|sistem|program|website))(?=\s|$)/i;
+/** "Pembuatan laporan" dan "Laporan akhir" bukan perintah. "Petakan", "Perkirakan", dan "Persiapkan" perintah, jadi akhiran -kan hanya dihitung setelah pem- dan pen-. */
+const BUKAN_PERINTAH = /^(?:pe[mn][a-z]{3,}an|pe[a-z]{3,}(?<!k)an|perbaikan|(?:laporan|aplikasi|slide|dokumen|fitur|halaman|database|basis|tabel|bab|makalah|proposal|video|poster|kuesioner|hasil|tugas|projek|proyek|sistem|program|website))(?=\s|$)/i;
 const TERLALU_UMUM = /^(?:kerjakan|buat|bangun|selesaikan|lanjutkan|garap|mulai)\s+(?:seluruh\s+|semua\s+)?(?:aplikasi|projek|proyek|tugas|sistem|program|website|web|semuanya|bagian\s+(?:pertama|kedua|ketiga))(?:nya)?$/i;
+
+const MENGUJI = /^(?:uji|tes|coba|cek|periksa|baca ulang|revisi|perbaiki|latih|simulasikan|validasi)/i;
+/** "Kumpulkan data" adalah mencari bahan, bukan menyerahkan projek. */
+const MENYERAHKAN = /kumpul(?!kan\s+(?:data|bahan|referensi|sumber|materi|literatur|informasi|bukti|jurnal|artikel|foto|gambar))|unggah|upload|kirim|serahkan|presentasikan|demokan/i;
 
 /** Yang masih melanggar aturan, ditulis sebagai perintah perbaikan untuk Gemini. Kosong berarti sudah baik. */
 export function periksa({ dikumpulkan, tahap }: HasilAi, m: Masukan): string[] {
@@ -203,29 +238,31 @@ export function periksa({ dikumpulkan, tahap }: HasilAi, m: Masukan): string[] {
   catat(semua.filter(l => BUKAN_PERINTAH.test(l.nama)), 'harus diawali kata kerja perintah.');
   catat(semua.filter(l => TERLALU_UMUM.test(l.nama)), 'terlalu umum. Sebutkan apa yang jadi saat selesai.');
   catat(semua.filter(l => WAKTU.test(l.nama)), 'memuat waktu. Hapus waktunya.');
-  catat(semua.filter(l => l.nama.length > 60), 'terlalu panjang. Paling panjang 45 huruf.');
+  catat(semua.filter(l => l.nama.length > 70), 'terlalu panjang. Paling panjang 60 huruf.');
   catat(semua.filter((l, n) => semua.findIndex(x => x.nama.toLowerCase() === l.nama.toLowerCase()) !== n), 'ditulis lebih dari sekali.');
   if (semua[0].ukuran !== 'kecil') masalah.push(`Langkah pertama harus ringan. ${sebut(semua[0])} masih ${semua[0].ukuran}.`);
-  if (!semua.some(l => /^(?:uji|tes|coba|cek|periksa|baca ulang|revisi|perbaiki|latih|simulasikan|validasi)/i.test(l.nama))) masalah.push('Belum ada langkah untuk uji coba atau revisi.');
-  if (!semua.some(l => /kumpul|unggah|upload|kirim|serahkan|presentasikan|demokan/i.test(l.nama))) masalah.push('Belum ada langkah untuk mengumpulkan.');
-  if (semua.length < 4) masalah.push('Langkahnya terlalu sedikit. Pecah lagi supaya tiap langkah paling lama 3 jam.');
+  const menguji = semua.filter(l => MENGUJI.test(l.nama)), menyerahkan = semua.filter(l => MENYERAHKAN.test(l.nama));
+  catat(menguji.filter(l => menyerahkan.includes(l)), 'memuat dua pekerjaan. Pisahkan cek ulang dan pengumpulannya.');
+  if (!menguji.length) masalah.push('Belum ada langkah untuk uji coba atau revisi.');
+  if (!menyerahkan.length) masalah.push('Belum ada langkah untuk mengumpulkan.');
+  if (semua.length < 7) masalah.push(`Baru ${semua.length} langkah, terlalu sedikit. Pecah lagi, dan sebutkan benda atau topik dari soalnya di tiap langkah.`);
   if (semua.length > 30) masalah.push('Langkahnya terlalu banyak. Gabungkan yang berdekatan, paling banyak 30.');
   if (m.jawaban?.bagianku && !semua.some(l => l.oleh === SAYA)) masalah.push(`Belum ada langkah untuk "${SAYA}", padahal bagiannya "${m.jawaban.bagianku}".`);
   return masalah;
 }
 
-export async function bacaSoal(m: Masukan, panggil: Panggil, model?: string): Promise<HasilBaca> {
-  const v = (await panggil(permintaanBaca(m, model))) as Partial<HasilBaca> | null, boleh: Pertanyaan[] = ['progres', 'kelompok', 'dikumpulkan'];
+export async function bacaSoal(m: Masukan, panggil: Panggil): Promise<HasilBaca> {
+  const v = (await panggil(permintaanBaca(m))) as Partial<HasilBaca> | null, boleh: Pertanyaan[] = ['progres', 'kelompok', 'dikumpulkan'];
   const daftar = (x: unknown) => (Array.isArray(x) ? x.map(teksRapi).filter(Boolean) : []), belum = daftar(v?.belumJelas);
   return { dikumpulkan: daftar(v?.dikumpulkan), belumJelas: boleh.filter(p => belum.includes(p)) };
 }
 
 /** Kalau hasilnya belum memenuhi aturan, Gemini diminta memperbaiki sekali. Yang dipakai yang masalahnya paling sedikit. */
-export async function susunLangkah(m: Masukan, panggil: Panggil, model?: string) {
-  const hasil = rapikanHasil(await panggil(permintaanSusun(m, model)), m), masalah = periksa(hasil, m);
+export async function susunLangkah(m: Masukan, panggil: Panggil) {
+  const hasil = rapikanHasil(await panggil(permintaanSusun(m)), m), masalah = periksa(hasil, m);
   if (!masalah.length) return { hasil, masalah, sebelum: [] as string[] };
   try {
-    const kedua = rapikanHasil(await panggil(permintaanSusun(m, model, { hasil, masalah })), m), sisa = periksa(kedua, m);
+    const kedua = rapikanHasil(await panggil(permintaanSusun(m, { hasil, masalah })), m), sisa = periksa(kedua, m);
     if (sisa.length <= masalah.length) return { hasil: kedua, masalah: sisa, sebelum: masalah };
   } catch (e) { if (!(e instanceof GagalAi)) throw e; }
   // Perbaikan yang gagal tidak membuang draf pertama, karena drafnya tetap dicek pengguna.
