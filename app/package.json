@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "cek": "tsc --noEmit"
+    "cek": "tsc --noEmit",
+    "uji-ai": "node skrip/uji-ai.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

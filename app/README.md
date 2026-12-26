@@ -86,6 +86,13 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 - Arah pandangnya diatur di `bagian/gerak.ts`. Batunya hanya digambar ulang saat bergerak, dan diam total setelah layar didiamkan 45 detik.
 - Ikon kecil (centang, penanda langkah, alas ikon, tumpukan ukuran) dirender dengan `-Kerja mini` dan dipasang lewat `BatuMini` dan `TumpukanBatu`. Semua `mini-*` dipotong sama besar, jadi cekungan, batu hijau, dan centangnya bertumpuk tepat.
 
+## AI pemecah projek
+
+- Instruksi, bentuk jawaban, dan pemeriksanya ada di `supabase/functions/pecah/pecah.ts`. Berkas yang sama dipakai alat uji di laptop, dan nanti Edge Function di server.
+- Memakai Interactions API Gemini, dengan `store: false`. Di paket gratis, isi yang dikirim boleh dipakai Google untuk memperbaiki produknya.
+- Hasil Gemini selalu diperiksa: semua yang dikumpulkan harus punya langkah, diawali kata kerja, tidak memuat waktu, dan langkah pertamanya ringan. Kalau ada yang salah, Gemini diminta memperbaiki sekali.
+- **Menguji dengan soal asli:** taruh PDF, foto, atau .txt di `uji-ai/soal`, tempel API key di `uji-ai/kunci.txt`, lalu `npm run uji-ai`. Hasilnya ada di `uji-ai/hasil`. Satu soal yang berkasnya banyak ditaruh dalam satu folder. Folder `uji-ai` tidak ikut disimpan di git.
+
 ## App Android
 
 App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\Android` (JDK 21, Gradle, Android SDK), dan tidak memakai Android Studio.

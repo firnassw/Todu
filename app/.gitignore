@@ -3,3 +3,5 @@ dist
 .env.local
 .env.*.local
 .env
+# API key Gemini dan soal pribadi untuk menguji AI.
+uji-ai/
