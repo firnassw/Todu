@@ -230,21 +230,21 @@ Layar yang sudah dibuat: empat isi pil, menulis tugas, ganti deadline, tugas tel
 
 ## Layar: Tambah dan ubah tugas (HP)
 
-Dibuka dari "Isi lengkap" di input cepat, dari nama tugas di daftar, atau dari menu Bagikan WhatsApp. Layar ini tidak memakai menu bawah.
+Dibuka dari "Isi lengkap" di input cepat, atau dari nama tugas di daftar. Layar ini tidak memakai menu bawah.
 
 - **Nama tugas** adalah judulnya dan langsung bisa diketik di tempat. Ukurannya turun kalau namanya panjang, sama seperti Kerjakan dulu.
 - **Deadline** dipilih lewat tiga gelembung berisi hari, tanggal, dan jam. Namanya (Besok, Kelas berikutnya, Pilih tanggal) selalu di bawah gelembung.
   - Gelembung ketiga berisi tanggal yang dipilih dari kalender. Menekannya membuka kalender.
   - "Kelas berikutnya" butuh matkul. Kalau matkulnya belum ada, gelembungnya berisi ikon matkul, dan menekannya membuka pilihan matkul.
   - Kalau tanggal yang terbaca sama dengan kelas berikutnya, gelembung tengah yang terpilih.
-- **Matkul** menyebut dari mana isinya: nama tugas atau isi pesan.
+- **Matkul** menyebut kalau isinya diambil dari nama tugas.
 - **Tambahan** tertutup saat menambah, dan terbuka kalau salah satu isinya sudah terisi.
 - **Tugas mingguan** punya baris Tugas terdekat dengan tombol Lewati.
 - **Hapus** ada di pojok kanan atas, hanya saat mengubah. Setelah dihapus, muncul Pesan dengan Batalkan.
 - **Lewati** memindahkan tugas terdekat ke minggu berikutnya, dengan Pesan dan Batalkan.
 - Simpan tanpa nama menampilkan tanda "Nama tugas wajib diisi" di bawah judul.
 
-Layar yang sudah dibuat: tambah, pilih tanggal, nama kosong, dari WhatsApp, ubah mingguan, dan Hari ini setelah tugas dihapus.
+Layar yang sudah dibuat: tambah, pilih tanggal, nama kosong, dari WhatsApp (tidak dipakai lagi), ubah mingguan, dan Hari ini setelah tugas dihapus.
 
 ## Layar: Projek (HP)
 

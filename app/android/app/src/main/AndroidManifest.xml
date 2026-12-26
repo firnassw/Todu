@@ -22,13 +22,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Menu Bagikan di WhatsApp dan app lain. Hanya menerima tulisan. -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-
         </activity>
 
         <!-- Membuka SPADA atau link tugas dari notifikasi, lalu langsung menutup diri. -->

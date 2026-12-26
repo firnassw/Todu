@@ -47,7 +47,6 @@ Sebelum tahap C, langkah projek diisi dari template yang bisa diubah.
 - Isi wajib hanya nama. Deadline, jam, matkul, catatan, dan link opsional. Jam yang kosong dianggap 23.59. Deadline bisa dipilih lewat kalender dan jam, atau ditulis langsung di nama tugas. Pilihan di kalender mengalahkan tanggal yang terbaca dari teks.
 - Input cepat membaca tanggal di akhir kalimat: “laporan jarkom jumat” menjadi tugas dengan deadline Jumat. Kalau ada nama matkul, “minggu depan” berarti jam mulai kelas matkul itu di minggu depan. Tanpa matkul, artinya 7 hari lagi.
 - Singkatan matkul di nama tugas otomatis menghubungkan tugas ke matkulnya.
-- Pesan WhatsApp bisa dikirim ke app lewat menu Bagikan. Kalau tanggalnya tidak terbaca, deadline diisi manual.
 - Urutan daftar: telat, hari ini, 7 hari ke depan, nanti, tanpa deadline.
 - Tugas yang dihapus bisa dibatalkan.
 
@@ -229,7 +228,7 @@ Setelah login, app menampilkan panduan langkah demi langkah. Tiap layar hanya be
 ### Sehari-hari
 
 1. Pagi: notifikasi memberi tahu deadline dan satu langkah projek.
-2. Di kampus: absen setelah diingatkan, info tugas dibagikan dari WhatsApp ke app.
+2. Di kampus: absen setelah diingatkan, tugas baru dicatat lewat input cepat atau widget.
 3. Sore atau malam: kerjakan yang teratas di laptop, lalu centang.
 4. Pukul 19.00: cek deadline dan pre-test besok.
 5. Kalau ketinggalan: tekan “Bagi ulang”.
@@ -304,7 +303,7 @@ Tiap langkah punya tanda selesai yang bisa dicoba langsung. Langkah berikutnya d
 | A5 | Panduan awal, langkah 1 sampai 5 | Akun baru siap dipakai hanya dengan mengikuti layar. **Selesai 25 Desember 2026** |
 | B1 | App Android, uji notifikasi dan sinkron latar | Notifikasi muncul tepat waktu selama 3 hari di HP sendiri |
 | B2 | Semua pengingat dan panduan langkah 7 | Absen, pre-test, dan deadline jalan dengan jadwal asli |
-| B3 | Bagikan dari WhatsApp | Pesan grup menjadi draf tugas |
+| B3 | Bagikan dari WhatsApp | **Dihapus 26 Desember 2026.** Tugas jarang datang dari WhatsApp, dan pesan teksnya tidak bisa dibagikan ke app lain |
 | B4 | Widget | Centang di widget ikut tercentang di app. **Selesai 26 Desember 2026** |
 | C1 | Uji instruksi Gemini dengan 3 soal asli | Langkahnya dinilai masuk akal dan tidak ada bagian soal yang terlewat |
 | C2 | API key, pemecah projek, “Pecah lagi”, panduan langkah 6 | Dari unggah soal sampai jadwal tersimpan |
