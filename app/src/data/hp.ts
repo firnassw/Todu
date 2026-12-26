@@ -4,6 +4,8 @@ import type { JalanLatar, Muncul, Pengingat, TugasNotifikasi, Tunda } from '../a
 
 /** Tombol "Selesai" yang ditekan di notifikasi, dan belum diterapkan ke data. */
 export type AksiHp = TugasNotifikasi & { waktu: number };
+/** Tulisan dari menu Bagikan. dari: nama paket app asalnya, kalau Android memberitahukannya. */
+export type Titipan = { teks: string; dari: string };
 export type CatatanHp = { muncul: Muncul[]; sinkron: JalanLatar[]; tunda: Tunda[]; aksi: AksiHp[] };
 /** xiaomi: HP Xiaomi, Redmi, atau POCO, yang punya izin "Mulai otomatis" sendiri. */
 export type KeadaanHp = { notifikasi: boolean; baterai: boolean; alarm: boolean; xiaomi: boolean };
@@ -19,8 +21,10 @@ type PluginTodu = {
   catatan(): Promise<CatatanHp>;
   /** Menghapus catatan tombol sampai waktu itu, setelah diterapkan. */
   aksiBeres(o: { sampai: number }): Promise<void>;
-  /** Tombol di notifikasi ditekan selagi app terlihat. */
-  addListener(kejadian: 'aksi', dipanggil: () => void): Promise<PluginListenerHandle>;
+  /** Tulisan yang baru dibagikan ke Todu, hanya diberikan sekali. Teksnya kosong kalau tidak ada. */
+  titipan(): Promise<Titipan>;
+  /** aksi: tombol di notifikasi ditekan selagi app terlihat. titipan: ada tulisan yang dibagikan. */
+  addListener(kejadian: 'aksi' | 'titipan', dipanggil: () => void): Promise<PluginListenerHandle>;
   simpanBerkas(o: { nama: string; isi: string }): Promise<void>;
   papanKlip(): Promise<{ teks: string; html: string }>;
 };
@@ -35,7 +39,8 @@ function buatTiruan(): PluginTodu {
     keadaan: async () => ({ ...k }), mintaNotifikasi: async () => { k.notifikasi = true; return { ...k }; }, bukaBaterai: async () => { k.baterai = true; },
     bukaMulaiOtomatis: kosong, jadwalkan: async o => { Object.assign(globalThis, { pengingatTiruan: o.daftar }); }, percobaan: kosong, catatan: async () => ({ muncul: [], sinkron: [], tunda: [], aksi: [], ...(globalThis as { catatanTiruan?: Partial<CatatanHp> }).catatanTiruan }), simpanBerkas: kosong, papanKlip: async () => ({ teks: '', html: '' }),
     aksiBeres: async o => { Object.assign(globalThis, { aksiBeresTiruan: o.sampai, catatanTiruan: {} }); },
-    addListener: async (_, dipanggil) => { addEventListener('aksi-tiruan', dipanggil); return { remove: async () => removeEventListener('aksi-tiruan', dipanggil) }; },
+    titipan: async () => { const g = globalThis as { titipanTiruan?: Titipan }, t = g.titipanTiruan; delete g.titipanTiruan; return t ?? { teks: '', dari: '' }; },
+    addListener: async (kejadian, dipanggil) => { addEventListener(`${kejadian}-tiruan`, dipanggil); return { remove: async () => removeEventListener(`${kejadian}-tiruan`, dipanggil) }; },
   };
 }
 
@@ -55,14 +60,14 @@ export async function jadwalkan(daftar: Pengingat[]) {
   terakhir = isi;
 }
 
-/** Dipanggil saat app dibuka lagi, dan saat tombol di notifikasi ditekan selagi app terlihat. */
-export function pasangAksi(periksa: () => void) {
+/** Dipanggil saat app dibuka lagi, dan saat Android mengabari kejadiannya selagi app terlihat. */
+export function pasangKejadian(kejadian: 'aksi' | 'titipan', periksa: () => void) {
   if (!diHp) return () => {};
   let berhenti = false, pegangan: PluginListenerHandle | null = null;
   const lihat = () => { if (!document.hidden) periksa(); };
   lihat();
   document.addEventListener('visibilitychange', lihat);
-  hp.addListener('aksi', lihat).then(p => { if (berhenti) p.remove(); else pegangan = p; });
+  hp.addListener(kejadian, lihat).then(p => { if (berhenti) p.remove(); else pegangan = p; });
   return () => { berhenti = true; document.removeEventListener('visibilitychange', lihat); pegangan?.remove(); };
 }
 

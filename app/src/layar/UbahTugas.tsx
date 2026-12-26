@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { bacaPesan } from '../aturan/bacaPesan';
 import { bacaTugas, cariMatkul } from '../aturan/bacaTugas';
 import { kelasBerikutnya, kelasMatkul, type DataJadwal } from '../aturan/kelas';
 import { kemunculanTerbuka, rapikanLink } from '../aturan/tugas';
@@ -10,12 +11,13 @@ import { AksiLayar, BarisPilih, KepalaIsi, Sakelar } from '../bagian/Kendali';
 import { LembarCatatan, LembarMatkul, LembarSatuJam, LembarTeks } from '../bagian/LembarIsian';
 import type { IsiPesan } from '../bagian/Rangka';
 import type { DbTodu, Kemunculan, Tugas } from '../data/db';
+import type { Titipan } from '../data/hp';
 import { bisaBatal } from '../data/jadwal';
 import { simpanUbahan, tambahTugas, ubahItem, type IsiTugas } from '../data/tugas';
 
 export type Deadline = { tanggal: Tanggal; jam: Jam | null };
-/** Isi awal tugas baru: tulisan dari input cepat, atau matkul dari kelas yang sedang dibuka. */
-export type Draf = { teks: string; matkulId?: string };
+/** Isi awal tugas baru: tulisan dari input cepat, matkul dari kelas yang sedang dibuka, atau pesan yang dibagikan dari app lain. */
+export type Draf = { teks: string; matkulId?: string; titipan?: Titipan };
 
 const AKHIR_HARI = '23.59';
 const jamnya = (d: Deadline) => d.jam ?? AKHIR_HARI;
@@ -33,17 +35,19 @@ export function UbahTugas({ data, db, sekarang, adaDeadline, tugas, dibuka, draf
   const hariIni = keTanggal(sekarang);
   const terbuka = tugas?.ulangi && tugas.tanggal ? kemunculanTerbuka(tugas, data.kemunculan, sekarang, data.akhirSemester) : [], minggu = terbuka.find(k => k.tanggal === dibuka) ?? terbuka[0];
 
+  const [kiriman] = useState(() => (!tugas && draf.titipan ? bacaPesan(draf.titipan.teks, data, sekarang) : null));
+
   // Yang tersimpan atau terbaca terakhir. Pilihan pengguna di bawahnya mengalahkan ini.
   const [dasar, setDasar] = useState(() => {
     if (tugas) return { nama: tugas.nama, matkulId: tugas.matkulId, deadline: undefined as Deadline | null | undefined, ulangi: !!tugas.ulangi };
-    const b = bacaTugas(draf.teks, data, sekarang, draf.matkulId);
+    const b = kiriman ?? bacaTugas(draf.teks, data, sekarang, draf.matkulId);
     return { nama: b.nama, matkulId: b.matkulId, deadline: (b.tanggal ? { tanggal: b.tanggal, jam: b.jam } : null) as Deadline | null | undefined, ulangi: b.ulangi };
   });
   const [nama, setNama] = useState(dasar.nama);
   const [matkulDipilih, setMatkulDipilih] = useState<string | null | undefined>(tugas ? undefined : draf.matkulId);
   const [deadlineDipilih, setDeadlineDipilih] = useState<Deadline | null | undefined>();
   const [ulangiDipilih, setUlangiDipilih] = useState<boolean | undefined>();
-  const [catatan, setCatatan] = useState(tugas?.catatan ?? ''), [link, setLink] = useState(tugas?.link ?? '');
+  const [catatan, setCatatan] = useState(tugas?.catatan ?? kiriman?.catatan ?? ''), [link, setLink] = useState(tugas?.link ?? kiriman?.link ?? '');
   const [tambahan, setTambahan] = useState(!!(tugas?.ulangi || dasar.ulangi || catatan || link));
   const [sub, setSub] = useState<'matkul' | 'kelas' | 'jam' | 'catatan' | 'link' | null>(null);
   const [kalender, setKalender] = useState(false), [namaKosong, setNamaKosong] = useState(false);
@@ -51,12 +55,13 @@ export function UbahTugas({ data, db, sekarang, adaDeadline, tugas, dibuka, draf
 
   // Tanggal di nama hanya dibaca kalau namanya sedang diubah.
   const baca = nama.trim() && nama !== dasar.nama ? bacaTugas(nama, data, sekarang, matkulDipilih) : null;
-  const matkulId = matkulDipilih !== undefined ? matkulDipilih : baca?.matkulId ?? (baca && !tugas ? null : dasar.matkulId);
+  const matkulId = matkulDipilih !== undefined ? matkulDipilih : baca?.matkulId ?? (baca && !tugas && !kiriman ? null : dasar.matkulId);
   const tersimpanDulu = tugas?.tanggal ? { tanggal: minggu?.jadi ?? tugas.tanggal, jam: tugas.jam } : null;
   const deadline = deadlineDipilih !== undefined ? deadlineDipilih : baca?.tanggal ? { tanggal: baca.tanggal, jam: baca.jam } : dasar.deadline !== undefined ? dasar.deadline : tersimpanDulu;
   const ulangi = !!deadline && (ulangiDipilih ?? (baca?.ulangi || dasar.ulangi));
 
-  const matkul = data.matkul.find(m => m.id === matkulId), dariNama = !!matkul && matkulDipilih === undefined && matkulId !== tugas?.matkulId && cariMatkul(nama, data.matkul) === matkulId;
+  const matkul = data.matkul.find(m => m.id === matkulId), otomatis = !!matkul && matkulDipilih === undefined && matkulId !== tugas?.matkulId;
+  const dariNama = otomatis && cariMatkul(nama, data.matkul) === matkulId, dariPesan = otomatis && !!kiriman && matkulId === kiriman.matkulId;
   const besok: Deadline = { tanggal: tambahHari(hariIni, 1), jam: null }, berikutnya = matkul ? kelasBerikutnya(data, matkul.id, sekarang) : null;
   const aktif = sama(deadline, berikutnya) ? 'kelas' : sama(deadline, besok) ? 'besok' : deadline ? 'tanggal' : null;
   const jamKelas = matkul && deadline ? kelasMatkul(data, matkul.id, deadline.tanggal)?.mulai : undefined;
@@ -89,10 +94,11 @@ export function UbahTugas({ data, db, sekarang, adaDeadline, tugas, dibuka, draf
 
   const kepala = (
     <section className="dulu lanjutan">
-      <KepalaIsi atas={tugas ? 'Ubah tugas' : 'Tugas baru'} batal kembali={kalender ? () => setKalender(false) : tutup}>
+      <KepalaIsi atas={tugas ? 'Ubah tugas' : !kiriman ? 'Tugas baru' : draf.titipan!.dari.includes('whatsapp') ? 'Dari WhatsApp' : 'Dari pesan yang dibagikan'} batal kembali={kalender ? () => setKalender(false) : tutup}>
         {tugas && !kalender && <button type="button" className="tombol-ikon kaca" aria-label={`Hapus ${tugas.nama}`} onClick={hapus}><Ikon nama="hapus" /></button>}
       </KepalaIsi>
       <JudulUbah nama="Nama tugas" nilai={nama} fokus={!tugas && !nama} ubah={v => { setNama(v); setNamaKosong(false); }} rapikan={rapikan} />
+      {kiriman?.isi && !namaKosong && <p className="isi-pesan kaca"><span>{kiriman.isi}</span></p>}
       {namaKosong && <p className="nama-wajib" role="alert"><Tanda jenis="telat" ikon="salah">Nama tugas wajib diisi</Tanda></p>}
     </section>
   );
@@ -122,7 +128,7 @@ export function UbahTugas({ data, db, sekarang, adaDeadline, tugas, dibuka, draf
         {gelembung('tanggal', 'Pilih tanggal', aktif === 'tanggal' ? deadline : null, 'kalender', () => setKalender(true))}
       </div>
       <div className={`kartu putih kartu-isian ${tambahan ? '' : 'ringkas'}`} data-todu-isi="Di atas putih">
-        {matkul ? <BarisPilih ikon="kuliah" warna="biru" judul={dariNama ? 'Matkul, dari nama tugas' : 'Matkul'} isi={matkul.singkatan} tekan={() => setSub('matkul')} />
+        {matkul ? <BarisPilih ikon="kuliah" warna="biru" judul={dariPesan ? 'Matkul, dari isi pesan' : dariNama ? 'Matkul, dari nama tugas' : 'Matkul'} isi={matkul.singkatan} tekan={() => setSub('matkul')} />
           : <BarisPilih ikon="kuliah" warna="biru" isi={<span className="belum">Matkul</span>} akhir={<Ikon nama="tambah" ukuran={20} />} tekan={() => setSub('matkul')} />}
         {minggu && ulangi && sama(deadline, tersimpanDulu)
           ? <div className="terdekat"><BarisPilih terbalik ikon="kalender" warna="oranye" isi={keDate(minggu.jadi, tugas!.jam ?? AKHIR_HARI) < sekarang ? 'Tugas yang telat' : 'Tugas terdekat'} judul={teksDeadline(tersimpanDulu!)} akhir={<button type="button" className="tombol" onClick={lewati}>Lewati</button>} /></div>

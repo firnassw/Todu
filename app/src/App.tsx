@@ -17,7 +17,7 @@ import { ambilAksi } from './data/aksi';
 import { apakahCoba, bacaSesi, keluar, KUNCI_AKUN, type Akun } from './data/akun';
 import { isiContoh } from './data/contoh';
 import { bacaSemua, DbTodu, simpanSuasana, type SemuaData } from './data/db';
-import { catatIzin, diHp, hp, jadwalkan, pasangAksi, pasangTombolKembali, sudahIzin } from './data/hp';
+import { catatIzin, diHp, hp, jadwalkan, pasangKejadian, pasangTombolKembali, sudahIzin } from './data/hp';
 import { bisaBatal } from './data/jadwal';
 import { sekarang as jamSekarang, useSekarang } from './data/jam';
 import { useSinkron, type StatusSinkron } from './data/pakaiSinkron';
@@ -138,7 +138,18 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
     hp.keadaan().then(k => { if (k.notifikasi && k.baterai) catatIzin(); else location.replace(`#/panduan/${LANGKAH_NOTIFIKASI}`); });
   }, [data, server]);
 
-  useEffect(() => pasangAksi(() => {
+  useEffect(() => pasangKejadian('titipan', () => {
+    // Pesan yang dibagikan dari app lain langsung dibuka sebagai draf tugas.
+    hp.titipan().then(t => {
+      if (!t.teks.trim()) return;
+      setMenulis(false); setKelasDibuka(null); setGanti(null); setPesan(null);
+      setDraf({ teks: '', titipan: t });
+      if (location.hash.startsWith('#/hari-ini/tugas/baru')) return;
+      location.hash = '#/hari-ini/tugas/baru';
+    }).catch(e => console.warn('Pesan yang dibagikan tidak terbaca.', e));
+  }), []);
+
+  useEffect(() => pasangKejadian('aksi', () => {
     ambilAksi(db).then(beres => {
       if (!beres.length) return;
       senangkan();
@@ -203,7 +214,7 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
   const hariKuliah = /^\d{4}-\d\d-\d\d$/.test(sisa[0] ?? '') && keDate(sisa[0]).getDay() ? sisa[0] : keDate(hariIni).getDay() ? hariIni : tambahHari(hariIni, 1);
   const layar = halaman === 'panduan' ? <Panduan key={sisa[0]} ke={Number(sisa[0]) || 1} data={data} db={db} hariIni={hariIni} sekarang={sekarang} pesan={setPesan} />
     : halaman === 'pengaturan' ? <Pengaturan bagian={sisa[0]} rinci={sisa[1]} data={data} db={db} hariIni={hariIni} sekarang={sekarang} email={akun.email} keadaan={keadaanSinkron(!!server, sinkron)} pilihSuasana={s => { simpanSuasana(db, s); }} keluar={keluar} pesan={setPesan} />
-    : diUbahTugas ? <UbahTugas key={tugasUbah?.id ?? 'baru'} data={data} db={db} sekarang={sekarang} adaDeadline={adaDeadline} tugas={tugasUbah} dibuka={sisa[2]} draf={draf} pesan={setPesan} tutup={keHariIni} tersimpan={tersimpan} />
+    : diUbahTugas ? <UbahTugas key={tugasUbah?.id ?? `baru ${draf.titipan?.teks ?? ''}`} data={data} db={db} sekarang={sekarang} adaDeadline={adaDeadline} tugas={tugasUbah} dibuka={sisa[2]} draf={draf} pesan={setPesan} tutup={keHariIni} tersimpan={tersimpan} />
     : matkulUbah ? <UbahMatkul key={jadwalUbah!.id} data={data} jadwal={jadwalUbah!} matkul={matkulUbah} db={db} hariIni={hariIni} pesan={setPesan} />
     : halaman === 'kuliah' && dalam ? <TempelJadwal data={data} db={db} pesan={setPesan} />
     : halaman === 'kuliah' ? <Kuliah data={data} db={db} hariIni={hariIni} tanggal={hariKuliah} pesan={setPesan} />

@@ -22,7 +22,7 @@ class MainActivity : BridgeActivity() {
         sekarang = this
         enableEdgeToEdge()
         // Saat layarnya dibuat ulang oleh Android, alamat lama tidak dibuka lagi.
-        if (savedInstanceState == null) tujuan = alamat(intent)
+        if (savedInstanceState == null) terima(intent)
         bridge.addWebViewListener(object : WebViewListener() {
             override fun onPageLoaded(webView: WebView) { siap = true; pergi() }
         })
@@ -31,13 +31,22 @@ class MainActivity : BridgeActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        tujuan = alamat(intent)
+        terima(intent)
         if (siap) pergi()
     }
 
     override fun onStart() { super.onStart(); terlihat = true }
     override fun onStop() { terlihat = false; super.onStop() }
     override fun onDestroy() { super.onDestroy(); if (sekarang === this) sekarang = null }
+
+    private fun terima(intent: Intent) {
+        // Dibuka dari daftar app terakhir: Android mengirim lagi permintaan lama yang sudah ditangani.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        tujuan = alamat(intent)
+        if (intent.action != Intent.ACTION_SEND) return
+        val teks = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(PESAN_TERPANJANG)
+        if (!teks.isNullOrBlank()) PluginTodu.titipkan(teks, referrer?.host ?: "")
+    }
 
     private fun pergi() {
         val ke = tujuan ?: return
@@ -55,6 +64,7 @@ class MainActivity : BridgeActivity() {
 
     companion object {
         const val BUKA = "buka"
+        private const val PESAN_TERPANJANG = 10_000
 
         /** Selama app terlihat, sinkron latar tidak perlu jalan. */
         @Volatile var terlihat = false

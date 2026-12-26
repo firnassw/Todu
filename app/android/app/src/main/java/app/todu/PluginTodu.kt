@@ -35,6 +35,14 @@ class PluginTodu : Plugin() {
 
         /** Tombol notifikasi ditekan selagi app terlihat, jadi app sendiri yang menerapkannya. */
         fun kabari() { aktif?.notifyListeners("aksi", JSObject()) }
+
+        /** Teks dan app asalnya. Disimpan sampai app siap dan sudah masuk akun. */
+        private var titipan: Pair<String, String>? = null
+
+        fun titipkan(teks: String, dari: String) {
+            titipan = teks to dari
+            aktif?.notifyListeners("titipan", JSObject())
+        }
     }
 
     private fun bacaKeadaan() = JSObject()
@@ -92,6 +100,13 @@ class PluginTodu : Plugin() {
 
     @PluginMethod
     fun catatan(call: PluginCall) = call.resolve(JSObject(Catatan.semua(context).toString()))
+
+    @PluginMethod
+    fun titipan(call: PluginCall) {
+        val (teks, dari) = titipan ?: ("" to "")
+        titipan = null
+        call.resolve(JSObject().put("teks", teks).put("dari", dari))
+    }
 
     @PluginMethod
     fun aksiBeres(call: PluginCall) {
