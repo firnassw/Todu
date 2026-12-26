@@ -1,3 +1,4 @@
+import type { DataJadwal } from './kelas';
 import type { TugasNotifikasi } from './pengingat';
 import type { DataProjek } from './projek';
 import { sisaWaktu, susunHariIni, susunItem, type Item } from './tugas';
@@ -7,8 +8,8 @@ import { apakahMalam, HARI, keDate, keTanggal, tambahHari, tanggalPendek, type S
 export type Lini<T> = [sejak: number, nilai: T][];
 export type SisaWidget = { teks: string; jenis: 'telat' | 'hari-ini' | 'nanti' };
 export type TugasWidget = { id: string; nama: string; sisa: Lini<SisaWidget>; tujuan: TugasNotifikasi };
-/** masuk: false kalau belum masuk akun. Tugasnya sampai 7 hari ke depan, paling mendesak lebih dulu. */
-export type IsiWidget = { masuk: boolean; tugas: TugasWidget[]; malam: Lini<boolean>; hari: Lini<string> };
+/** masuk: false kalau belum masuk akun. Tugasnya sampai 7 hari ke depan, paling mendesak lebih dulu. jadwal: untuk membaca matkul dan tanggal di kotak tulis widget. */
+export type IsiWidget = { masuk: boolean; tugas: TugasWidget[]; malam: Lini<boolean>; hari: Lini<string>; jadwal: DataJadwal | null };
 
 /** Lebih dari yang tampil, supaya setelah satu dicentang penggantinya langsung ada. */
 const PALING_BANYAK = 8;
@@ -45,7 +46,8 @@ export function susunWidget(data: DataProjek & { suasana: Suasana }, sekarang: D
     hari: lini(tengahMalam, sekarang.getTime(), d => tanggalPendek(d).replace(HARI[d.getDay()].slice(0, 3), h => `${h},`)),
     tugas: [...(dulu ? [dulu] : []), ...kelompok.telat, ...kelompok.hariIni, ...kelompok.tujuhHari].slice(0, PALING_BANYAK)
       .map(i => ({ id: i.id, nama: i.nama, sisa: sisaTugas(i, sekarang, tengahMalam), tujuan: i.jenis === 'langkah' ? { tugasId: '', kemunculan: null, langkahId: i.id } : { tugasId: i.tugasId, kemunculan: i.kemunculan } })),
+    jadwal: { matkul: data.matkul, jadwal: data.jadwal, pertemuan: data.pertemuan, kesibukan: data.kesibukan, kalender: data.kalender },
   };
 }
 
-export const WIDGET_KELUAR: IsiWidget = { masuk: false, tugas: [], malam: [[0, false]], hari: [[0, '']] };
+export const WIDGET_KELUAR: IsiWidget = { masuk: false, tugas: [], malam: [[0, false]], hari: [[0, '']], jadwal: null };

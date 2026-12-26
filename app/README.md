@@ -120,6 +120,7 @@ App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\A
 | `Tampilan.kt` | Menampilkan notifikasi beserta tombolnya, dan mencatat jam munculnya |
 | `Widget.kt` | Menyimpan isi widget, menangani centangnya, dan menggambar ulang saat teks atau latarnya berganti |
 | `GambarWidget.kt` | Menggambar widget-nya |
+| `TulisCepat.kt` | Kotak tulis kaca di atas layar utama, dari tombol tambah di widget |
 | `BukaTautan.kt` | Membuka SPADA atau link tugas di browser dari notifikasi |
 | `KerjaSinkron.kt` | Sinkron latar tiap 30 menit dengan WorkManager, ditambah 15 menit sebelum notifikasi pagi dan malam |
 | `PluginTodu.kt` | Yang bisa dipanggil kode web lewat `data/hp.ts` |
@@ -135,6 +136,8 @@ App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\A
 - **Widget** digambar sendiri jadi satu gambar, karena widget Android tidak bisa memakai huruf Inter. Area tekannya ada di `res/layout/widget.xml` dan letaknya harus sama dengan di `GambarWidget.kt`. Jetpack Glance yang disebut di PRD tidak dipakai, karena batasannya sama dan menambah pustaka.
 - Isi widget dihitung `aturan/widget.ts`, lengkap dengan kapan teksnya berganti untuk beberapa hari ke depan. Jadi "17 jam lagi" tetap benar tanpa membuka app dan tanpa internet.
 - Centang di widget ditunggu 3,5 detik supaya bisa dibatalkan, lalu lewat jalur yang sama dengan tombol "Selesai" di notifikasi.
+- **Tombol tambah di widget** membuka `TulisCepat.kt`, bukan app. Matkul dan tanggalnya dibaca `tulis.html` dengan rumus yang sama dengan app, memakai jadwal yang dititipkan bersama isi widget. Tulisannya dicatat di HP dengan nomor sendiri, lalu disimpan lewat jalur "Selesai" di atas, jadi tidak pernah dobel dan tetap jalan tanpa internet.
+- Efek buram kacanya dari Android 12 ke atas dan tidak didukung semua HP. Kalau tidak ada, atau sedang hemat baterai, kacanya jadi hampir pekat.
 - `src/debug/.../UjiWidget.kt` menggambar widget ke berkas untuk dibandingkan dengan desain. Tidak ikut di versi rilis.
 - Huruf di `res/font` adalah Inter (lisensi SIL OFL 1.1) yang dipotong ke huruf Latin.
 - **Uji 3 hari** ada di Pengaturan, Notifikasi, Izin HP. Telat sampai 3 menit dihitung tepat waktu. Catatannya disimpan di baris `uji` di tabel `pengaturan`, jadi ikut tersinkron.

@@ -4,6 +4,7 @@
     <string name="title_activity_main">Todu</string>
     <string name="package_name">app.todu</string>
     <string name="custom_url_scheme">app.todu</string>
+    <string name="tulis_cepat">Tugas baru</string>
     <string name="widget_nama">Kerjakan dulu</string>
     <string name="widget_keterangan">Tiga tugas terdekat, bisa langsung dicentang.</string>
 </resources>

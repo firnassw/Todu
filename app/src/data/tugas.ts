@@ -4,7 +4,7 @@ import { tambah, ubah, type DbTodu, type Kemunculan, type Tugas } from './db';
 
 export type IsiTugas = { nama: string; matkulId: string | null; tanggal: Tanggal | null; jam: Jam | null; ulangi: boolean; catatan: string; link: string };
 
-export const tambahTugas = (db: DbTodu, isi: IsiTugas, sudahDitanya = false) => tambah(db.tugas, { ...isi, selesaiPada: null, sudahDitanya });
+export const tambahTugas = (db: DbTodu, isi: IsiTugas, sudahDitanya = false, id?: string) => tambah(db.tugas, { ...isi, selesaiPada: null, sudahDitanya }, id);
 
 type Perubahan = Partial<Pick<Kemunculan, 'selesaiPada' | 'sudahDitanya' | 'pindah' | 'dilewati'>>;
 

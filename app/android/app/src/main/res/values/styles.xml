@@ -9,6 +9,13 @@
         <item name="android:windowBackground">@color/todu_hutan</item>
     </style>
 
+    <!-- Kotak tulis di atas layar utama. Kacanya dipasang di TulisCepat.kt. -->
+    <style name="TulisCepat" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:backgroundDimAmount">0.34</item>
+    </style>
+
     <!-- Layar pembuka: ikon Todu di atas hijau tua. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/todu_hutan</item>

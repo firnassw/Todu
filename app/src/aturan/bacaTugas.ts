@@ -1,6 +1,6 @@
 import type { Matkul } from '../data/db';
 import { kelasBerikutnya, kelasMatkul, type DataJadwal } from './kelas';
-import { keDate, keTanggal, tambahHari, type Jam, type Tanggal } from './waktu';
+import { keDate, keTanggal, tambahHari, tanggalPendek, type Jam, type Tanggal } from './waktu';
 
 export type HasilBaca = { /** Tanpa tanggal dan jamnya. */ nama: string; matkulId: string | null; tanggal: Tanggal | null; jam: Jam | null; ulangi: boolean };
 
@@ -214,4 +214,11 @@ export function bacaTugas(teks: string, data: DataJadwal, sekarang: Date, matkul
   // Tanpa jam, deadline di hari kelasnya berarti saat kelas mulai.
   if (!jam && k.bagian !== 'malam') { const mulai = matkulId && kelasMatkul(data, matkulId, tanggal)?.mulai; if (mulai && !lewat(tanggal, mulai)) jam = mulai; }
   return { nama, matkulId, tanggal, jam, ulangi: k.ulangi };
+}
+
+/** Yang ditunjukkan selagi menulis: matkul, deadline, dan apakah diulang. */
+export function kepingTugas(teks: string, data: DataJadwal, sekarang: Date): string[] {
+  const b = bacaTugas(teks, data, sekarang), hariIni = keTanggal(sekarang);
+  const hari = b.tanggal && (b.tanggal === hariIni ? 'Hari ini' : b.tanggal === tambahHari(hariIni, 1) ? 'Besok' : tanggalPendek(keDate(b.tanggal)));
+  return [data.matkul.find(m => m.id === b.matkulId)?.singkatan, hari && hari + (b.jam ? `, ${b.jam}` : ''), b.ulangi && 'Tiap minggu'].filter(t => !!t) as string[];
 }

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { bacaTugas } from './aturan/bacaTugas';
+import { bacaTugas, kepingTugas } from './aturan/bacaTugas';
 import { kelasHariIni, kelasTanggal, kesibukanTanggal } from './aturan/kelas';
 import { alamatTugas, kelompokDari, sisaWaktu, susunHariIni, susunItem, type Item, type Kelompok } from './aturan/tugas';
 import { susunPengingat } from './aturan/pengingat';
@@ -34,7 +34,7 @@ import { Pengaturan } from './layar/Pengaturan';
 import { Projek } from './layar/Projek';
 import { TempelJadwal } from './layar/TempelJadwal';
 import { UbahMatkul } from './layar/UbahMatkul';
-import { teksDeadline, UbahTugas, type Deadline, type Draf } from './layar/UbahTugas';
+import { UbahTugas, type Deadline, type Draf } from './layar/UbahTugas';
 
 const gagalJadwal = (e: unknown) => console.warn('Pengingat gagal dijadwalkan.', e);
 
@@ -142,17 +142,22 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
   useEffect(() => pasangAksi(() => {
     ambilAksi(db).then(beres => {
       if (!beres.length) return;
-      senangkan();
-      setPesan({ teks: beres.length === 1 ? `${beres[0].nama} selesai` : `${beres.length} tugas selesai`, batal: () => { for (const b of beres) b.batal(); } });
+      const baru = beres.filter(b => b.baru).length, selesai = beres.length - baru;
+      if (selesai) senangkan();
+      const teks = [selesai && (selesai === 1 ? `${beres.find(b => !b.baru)!.nama} selesai` : `${selesai} tugas selesai`), baru && (baru === 1 ? 'Tugas ditambah' : `${baru} tugas ditambah`)].filter(t => !!t).join(', ');
+      setPesan({ teks, batal: () => { for (const b of beres) b.batal(); } });
     }).catch(e => console.warn('Tombol notifikasi belum diterapkan.', e));
   }), [db]);
 
-  const tulis = halaman === 'hari-ini' && sisa[0] === 'tulis';
+  const tulis = halaman === 'hari-ini' && sisa[0] === 'tulis' ? sisa[1] ?? '' : null;
   useEffect(() => {
-    // Tombol tambah di widget langsung membuka input cepat.
-    if (!tulis) return;
-    setMenulis(true);
-    location.replace('#/hari-ini');
+    // "Isi lengkap" di kotak tulis widget membawa tulisannya ke sini. Tanpa tulisan, yang dibuka input cepat.
+    if (tulis === null) return;
+    // Dikirim sebagai base64url, lihat TulisCepat.kt. Alamat yang rusak dianggap kosong.
+    let teks = '';
+    try { teks = new TextDecoder().decode(Uint8Array.from(atob(tulis.replace(/-/g, '+').replace(/_/g, '/')), h => h.charCodeAt(0))).trim().slice(0, 200); } catch { /* Kosong. */ }
+    if (tulis) setDraf({ teks }); else setMenulis(true);
+    location.replace(tulis ? '#/hari-ini/tugas/baru' : '#/hari-ini');
   }, [tulis]);
 
   const kini = keTanggal(sekarang);
@@ -191,10 +196,7 @@ function Dalam({ akun, sesiHabis, keluar }: { akun: Akun; sesiHabis: () => void;
   };
   const tugasBaru = (d: Draf) => { setDraf(d); setKelasDibuka(null); location.hash = '#/hari-ini/tugas/baru'; };
   const cepat = {
-    baca: (teks: string) => {
-      const b = bacaTugas(teks, data, sekarang), m = data.matkul.find(m => m.id === b.matkulId);
-      return [m?.singkatan, b.tanggal && teksDeadline({ tanggal: b.tanggal, jam: b.jam }), b.ulangi && 'Tiap minggu'].filter(t => !!t) as string[];
-    },
+    baca: (teks: string) => kepingTugas(teks, data, sekarang),
     simpan: async (teks: string) => {
       const { tanggal, jam, ...isi } = bacaTugas(teks, data, jamSekarang());
       const batal = await bisaBatal(db, [db.tugas], () => tambahTugas(db, { ...isi, tanggal, jam, catatan: '', link: '' }));

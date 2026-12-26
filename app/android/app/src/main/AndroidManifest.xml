@@ -32,6 +32,18 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- Kotak tulis di atas layar utama, dari tombol tambah di widget. -->
+        <activity
+            android:name=".TulisCepat"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:label="@string/tulis_cepat"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/TulisCepat"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
         <receiver android:name=".PenerimaAlarm" android:exported="false" />
         <receiver android:name=".PenerimaTombol" android:exported="false" />
         <receiver android:name=".PenerimaWidget" android:exported="false" />

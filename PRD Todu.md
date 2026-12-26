@@ -137,6 +137,7 @@ Hasil dari cara 1 dan 2 selalu tampil sebagai daftar yang dicek dulu sebelum dis
 ### F9. Widget 4×2
 
 - Menampilkan tiga tugas terdekat dengan sisa harinya, kotak centang, dan tombol tambah.
+- Tombol tambah membuka kotak tulis kecil di atas layar utama. App-nya tidak ikut terbuka, kecuali “Isi lengkap” ditekan.
 - Kalau kosong, tertulis “Tidak ada deadline 7 hari ke depan”.
 - Latarnya mengikuti pilihan suasana di Pengaturan.
 

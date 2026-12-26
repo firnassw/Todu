@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { kepingTugas } from '../src/aturan/bacaTugas';
 import type { DataProjek } from '../src/aturan/projek';
 import { keDate, type Suasana } from '../src/aturan/waktu';
-import { susunWidget, type Lini } from '../src/aturan/widget';
+import { susunWidget, WIDGET_KELUAR, type Lini } from '../src/aturan/widget';
 import { terapkanAksi } from '../src/data/aksi';
-import { DbTodu, tambah, type Langkah, type Projek, type Tugas } from '../src/data/db';
+import { DbTodu, tambah, type Langkah, type Matkul, type Projek, type Tugas } from '../src/data/db';
 
 const baris = { diubah: 1, dihapus: null, kirim: 0 as const };
 const tugas = (nama: string, tanggal: string | null, jam: string | null = null, lain: Partial<Tugas> = {}): Tugas => ({ ...baris, id: nama, nama, matkulId: null, tanggal, jam, selesaiPada: null, sudahDitanya: false, ...lain });
@@ -38,6 +39,14 @@ describe('isi widget', () => {
     expect([pada(w.hari, '2027-01-04', '07.00'), pada(w.hari, '2027-01-05', '00.00')]).toEqual(['Sen, 4 Jan', 'Sel, 5 Jan']);
   });
 
+  it('membawa jadwal untuk membaca tulisan, dan kosong kalau belum masuk', () => {
+    const matkul = [{ ...baris, id: 'jk', nama: 'Jaringan Komputer', singkatan: 'Jarkom' } as Matkul], { jadwal } = susunWidget(data({ matkul }), PAGI);
+    const baca = (teks: string) => kepingTugas(teks, JSON.parse(JSON.stringify(jadwal)), PAGI);
+    expect([baca('laporan jarkom besok 23.59'), baca('beli map hari ini jam 5 sore'), baca('kuis 20 januari'), baca('jarkom tiap senin'), baca('beli map')])
+      .toEqual([['Jarkom', 'Besok, 23.59'], ['Hari ini, 17.00'], ['Rab 20 Jan'], ['Jarkom', 'Sen 11 Jan', 'Tiap minggu'], []]);
+    expect(WIDGET_KELUAR.jadwal).toBeNull();
+  });
+
   it('ukurannya tetap kecil walaupun tugasnya banyak', () => {
     const w = susunWidget(data({ tugas: Array.from({ length: 40 }, (_, n) => tugas(`Tugas ${n}`, '2027-01-05', '12.30')) }), PAGI);
     expect(w.tugas).toHaveLength(8);
@@ -54,5 +63,19 @@ describe('centang di widget', () => {
     expect((await terapkanAksi(db, aksi)).map(h => h.nama)).toEqual(['Gambar alur', 'Laporan prak']);
     expect([(await db.langkah.get(l))!.selesaiPada, (await db.kemunculan.get(`${t}_2027-01-05`))!.selesaiPada, (await db.tugas.get(t))!.selesaiPada]).toEqual([100, 101, null]);
     expect(await terapkanAksi(db, aksi)).toEqual([]);
+  });
+});
+
+describe('tugas yang ditulis di widget', () => {
+  it('dibaca menurut saat ditulis, tidak pernah tersimpan dua kali, dan yang diurungkan tidak kembali', async () => {
+    const db = new DbTodu('widget-tulis'), jk = await tambah(db.matkul, { nama: 'Jaringan Komputer', singkatan: 'Jarkom' } as Matkul);
+    const aksi = [{ tulis: { id: 'a', teks: 'laporan jarkom besok 23.59' }, waktu: keDate('2027-01-04', '23.50').getTime() }, { tulis: { id: 'b', teks: 'beli map' }, waktu: keDate('2027-01-04', '23.51').getTime() }];
+    const hasil = await terapkanAksi(db, aksi);
+    expect(hasil.map(h => [h.nama, h.baru])).toEqual([['laporan jarkom', true], ['beli map', true]]);
+    expect(await db.tugas.get('a')).toMatchObject({ nama: 'laporan jarkom', matkulId: jk, tanggal: '2027-01-05', jam: '23.59', ulangi: false, selesaiPada: null, dihapus: null, kirim: 1 });
+    expect(await db.tugas.get('b')).toMatchObject({ nama: 'beli map', matkulId: null, tanggal: null, jam: null });
+    await hasil[1].batal();
+    expect(await terapkanAksi(db, aksi)).toEqual([]);
+    expect([await db.tugas.count(), (await db.tugas.get('b'))!.dihapus]).toEqual([2, expect.any(Number)]);
   });
 });

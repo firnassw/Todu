@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -113,7 +114,9 @@ object Catatan {
     fun tambahTunda(ctx: Context, id: String, waktu: Long) = ganti(ctx, TUNDA) { lama -> lama.filter { it.getString("id") != id && it.getLong("waktu") > System.currentTimeMillis() } + JSONObject().put("id", id).put("waktu", waktu) }
 
     fun tambahAksi(ctx: Context, t: TugasNotifikasi) = tambah(ctx, AKSI, t.keJson().put("waktu", System.currentTimeMillis()))
-    fun menungguSelesai(ctx: Context, t: TugasNotifikasi) = daftar(ctx, AKSI).any { TugasNotifikasi.dari(it) == t }
+    /** Tugas yang ditulis di kotak widget. Nomornya dibuat di sini, supaya tidak tersimpan dua kali kalau diterapkan ulang. */
+    fun tambahTulis(ctx: Context, teks: String) = tambah(ctx, AKSI, JSONObject().put("tulis", JSONObject().put("id", UUID.randomUUID().toString()).put("teks", teks)).put("waktu", System.currentTimeMillis()))
+    fun menungguSelesai(ctx: Context, t: TugasNotifikasi) = daftar(ctx, AKSI).any { !it.has("tulis") && TugasNotifikasi.dari(it) == t }
     fun aksiBeres(ctx: Context, sampai: Long) = ganti(ctx, AKSI) { lama -> lama.filter { it.getLong("waktu") > sampai } }
 
     fun semua(ctx: Context): JSONObject = JSONObject().also { o -> for (k in listOf(MUNCUL, SINKRON, TUNDA, AKSI)) o.put(k, baca(ctx, k)) }

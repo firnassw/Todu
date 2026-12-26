@@ -1,14 +1,25 @@
+import { bacaTugas } from '../aturan/bacaTugas';
 import { idKemunculan } from '../aturan/tugas';
-import type { DbTodu } from './db';
+import { bacaSemua, ubah, type DbTodu } from './db';
 import { hp, type AksiHp } from './hp';
-import { ubahItem } from './tugas';
+import { tambahTugas, ubahItem } from './tugas';
 
-export type Diterapkan = { nama: string; batal: () => Promise<unknown> };
+/** baru: tugas yang ditulis dari widget. Yang lain ditandai selesai. */
+export type Diterapkan = { nama: string; baru?: true; batal: () => Promise<unknown> };
 
-/** Menandai selesai tugas dan langkah yang ditekan di notifikasi atau widget. Yang sudah selesai atau dihapus dilewati, jadi aman dijalankan dua kali. */
+/** Menerapkan yang ditekan di notifikasi dan yang ditekan atau ditulis di widget. Yang sudah pernah diterapkan dilewati, jadi aman dijalankan dua kali. */
 export async function terapkanAksi(db: DbTodu, aksi: AksiHp[]): Promise<Diterapkan[]> {
   const hasil: Diterapkan[] = [];
   for (const a of aksi) {
+    if ('tulis' in a) {
+      const { id, teks } = a.tulis;
+      if (await db.tugas.get(id)) continue;
+      // "Besok" dihitung dari saat ditulis, bukan dari saat diterapkan.
+      const b = bacaTugas(teks, await bacaSemua(db), new Date(a.waktu));
+      await tambahTugas(db, { ...b, catatan: '', link: '' }, false, id);
+      hasil.push({ nama: b.nama, baru: true, batal: () => ubah(db.tugas, id, { dihapus: Date.now() }) });
+      continue;
+    }
     if (a.langkahId) {
       const langkah = await db.langkah.get(a.langkahId), item = { id: a.langkahId, jenis: 'langkah' as const, tugasId: '', kemunculan: null };
       if (!langkah || langkah.dihapus || langkah.selesaiPada) continue;

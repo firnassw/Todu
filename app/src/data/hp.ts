@@ -3,8 +3,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import type { JalanLatar, Muncul, Pengingat, TugasNotifikasi, Tunda } from '../aturan/pengingat';
 import type { IsiWidget } from '../aturan/widget';
 
-/** Tombol "Selesai" di notifikasi atau centang di widget, yang belum diterapkan ke data. */
-export type AksiHp = TugasNotifikasi & { waktu: number };
+/** Tombol "Selesai" di notifikasi, centang di widget, atau tugas yang ditulis dari widget, yang belum diterapkan ke data. */
+export type AksiHp = (TugasNotifikasi | { tulis: { id: string; teks: string } }) & { waktu: number };
 export type CatatanHp = { muncul: Muncul[]; sinkron: JalanLatar[]; tunda: Tunda[]; aksi: AksiHp[] };
 /** xiaomi: HP Xiaomi, Redmi, atau POCO, yang punya izin "Mulai otomatis" sendiri. */
 export type KeadaanHp = { notifikasi: boolean; baterai: boolean; alarm: boolean; xiaomi: boolean };

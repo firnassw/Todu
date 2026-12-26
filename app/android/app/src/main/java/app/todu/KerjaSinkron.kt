@@ -52,49 +52,34 @@ class KerjaSinkron(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) 
 
     private suspend fun coba() = withContext(Dispatchers.Main) { withTimeoutOrNull(PALING_LAMA) { jalankan() } } ?: KELAMAAN
 
-    @SuppressLint("SetJavaScriptEnabled")
     private suspend fun jalankan(): String = suspendCancellableCoroutine { lanjut ->
         val ctx = applicationContext
         val utama = Handler(Looper.getMainLooper())
-        val web = try { WebView(ctx) } catch (e: Exception) {
-            // WebView bisa sebentar tidak ada saat sedang diperbarui dari Play Store.
-            lanjut.resume("gagal: WebView tidak tersedia")
-            return@suspendCancellableCoroutine
-        }
+        var web: WebView? = null
         var beres = false
         // Ditunda satu giliran, karena WebView tidak boleh dibuang di dalam panggilannya sendiri.
         val tutup = { hasil: String ->
             utama.post {
                 if (!beres) {
                     beres = true
-                    web.destroy()
+                    web?.destroy()
                     if (lanjut.isActive) lanjut.resume(hasil)
                 }
             }
         }
         lanjut.invokeOnCancellation { tutup("dihentikan") }
 
-        val aset = WebViewAssetLoader.Builder().setDomain("localhost").addPathHandler("/", AsetWeb(ctx)).build()
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = aset.shouldInterceptRequest(r.url)
-            // Hanya halaman ini yang boleh dibuka, karena punya sambungan ke Kotlin.
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
-            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) tutup("gagal: halaman latar tidak termuat") }
-            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { tutup("gagal: kehabisan memori"); return true }
-        }
-        web.addJavascriptInterface(
+        web = halamanLatar(
+            ctx, "latar.html", "ToduLatar",
             object {
                 @JavascriptInterface fun catatan() = Catatan.semua(ctx).toString()
                 @JavascriptInterface fun aksiBeres(sampai: String) = Catatan.aksiBeres(ctx, sampai.toLong())
                 @JavascriptInterface fun widget(isi: String) = PapanWidget.simpan(ctx, isi)
                 @JavascriptInterface fun jadwalkan(daftar: String) = Penjadwal.ganti(ctx, daftar)
                 @JavascriptInterface fun selesai(hasil: String) { tutup(hasil.take(200)) }
-            },
-            "ToduLatar"
-        )
-        web.loadUrl("https://localhost/latar.html")
+            }
+        ) { tutup(it) }
+        if (web == null) tutup("gagal: WebView tidak tersedia")
     }
 
     companion object {
@@ -121,6 +106,25 @@ class KerjaSinkron(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) 
             WorkManager.getInstance(ctx).enqueueUniqueWork(nama, kalauAda, kerja.build())
         }
     }
+}
+
+/** Membuka satu halaman dari dalam APK tanpa tampilan. Hasilnya null kalau WebView sebentar tidak ada, misalnya saat sedang diperbarui dari Play Store. */
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+internal fun halamanLatar(ctx: Context, halaman: String, nama: String, sambungan: Any, gagal: (String) -> Unit): WebView? {
+    val web = try { WebView(ctx) } catch (e: Exception) { return null }
+    val aset = WebViewAssetLoader.Builder().setDomain("localhost").addPathHandler("/", AsetWeb(ctx)).build()
+    web.settings.javaScriptEnabled = true
+    web.settings.domStorageEnabled = true
+    web.webViewClient = object : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = aset.shouldInterceptRequest(r.url)
+        // Hanya halaman ini yang boleh dibuka, karena punya sambungan ke Kotlin.
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
+        override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) gagal("gagal: halaman latar tidak termuat") }
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { gagal("gagal: kehabisan memori"); return true }
+    }
+    web.addJavascriptInterface(sambungan, nama)
+    web.loadUrl("https://localhost/$halaman")
+    return web
 }
 
 /** Berkas web di dalam APK, dengan alamat yang sama seperti di app supaya penyimpanannya juga sama. */

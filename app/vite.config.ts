@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), aiCoba(), mode === 'web' && versiWeb()],
   // Hasil build Android ribuan berkas, dan memantaunya membuat server dev sibuk terus.
   server: { port: 5183, watch: { ignored: ['**/android/**', '**/dist/**', '**/web/**'] } },
-  // latar.html dijalankan app Android di latar belakang, tanpa tampilan. Versi web tidak memakainya, lihat vite.web.ts.
-  build: mode === 'web' ? {} : { rolldownOptions: { input: { index: 'index.html', latar: 'latar.html' } } },
+  // latar.html dan tulis.html dijalankan app Android tanpa tampilan. Versi web tidak memakainya, lihat vite.web.ts.
+  build: mode === 'web' ? {} : { rolldownOptions: { input: { index: 'index.html', latar: 'latar.html', tulis: 'tulis.html' } } },
   test: { include: ['tes/**/*.test.ts'] },
 }));

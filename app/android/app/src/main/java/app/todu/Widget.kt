@@ -51,6 +51,19 @@ object PapanWidget {
         return List(semua.length()) { semua.getJSONObject(it) }.filter { it.getString("id") !in beres && !Catatan.menungguSelesai(ctx, TugasNotifikasi.dari(it.getJSONObject("tujuan"))) }
     }
 
+    fun malam(ctx: Context) = isi(ctx)?.let { kini(it.getJSONArray("malam"), System.currentTimeMillis()) as Boolean } ?: false
+
+    /** Untuk membaca matkul dan tanggal. Belum ada kalau isinya masih dari versi lama. */
+    fun jadwal(ctx: Context): String? = isi(ctx)?.optJSONObject("jadwal")?.toString()
+
+    /** Tugas baru dari kotak tulis, disimpan app walaupun app-nya tidak terbuka. */
+    fun titipTulisan(ctx: Context, teks: String) {
+        Catatan.tambahTulis(ctx, teks)
+        terapkan(ctx)
+    }
+
+    private fun terapkan(ctx: Context) = if (MainActivity.terlihat) PluginTodu.kabari() else KerjaSinkron.terapkan(ctx)
+
     private fun keadaan(ctx: Context, sekarang: Long): KeadaanWidget {
         val i = isi(ctx) ?: return KeadaanWidget(false, false, "", emptyList())
         val c = centang(ctx)
@@ -111,7 +124,7 @@ object PapanWidget {
         val banyak = k.tugas.size > 1
         v.setViewVisibility(R.id.baris_pil, if (banyak) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.tambah_lebar, if (banyak) View.GONE else View.VISIBLE)
-        val tambah = buka(ctx, if (k.masuk) "#/hari-ini/tulis" else "#/")
+        val tambah = if (k.masuk) PendingIntent.getActivity(ctx, 0, Intent(ctx, TulisCepat::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else buka(ctx, "#/")
         v.setOnClickPendingIntent(R.id.tambah, tambah)
         v.setOnClickPendingIntent(R.id.tambah_lebar, tambah)
         return v
@@ -148,7 +161,7 @@ object PapanWidget {
         }
         simpanan(ctx).edit().putString(CENTANG, c.toString()).putStringSet(SELESAI, selesai(ctx) + jadi.map { it.getString("id") }).apply()
         gambarUlang(ctx)
-        if (MainActivity.terlihat) PluginTodu.kabari() else KerjaSinkron.terapkan(ctx)
+        terapkan(ctx)
     }
 }
 
