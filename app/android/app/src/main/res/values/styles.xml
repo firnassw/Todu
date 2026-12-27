@@ -12,6 +12,8 @@
     <!-- Kotak tulis di atas layar utama. Kacanya dipasang di TulisCepat.kt. -->
     <style name="TulisCepat" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
+        <!-- Syarat Android supaya bagian di belakang jendela boleh diburamkan. -->
+        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="android:backgroundDimAmount">0.34</item>
     </style>
