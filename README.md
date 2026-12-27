@@ -91,18 +91,7 @@ Untuk memakai server sendiri, ikuti langkah Supabase di [catatan teknis](app/REA
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/alur-malam.webp">
   <img src="docs/alur-pagi.webp" alt="App di HP dan laptop menyimpan data di perangkat dan tersinkron lewat Supabase. Fitur AI memanggil Gemini lewat Edge Function.">
-</picture>mermaid
-flowchart LR
-  subgraph HP[HP Android]
-    K[Kotlin<br>widget, alarm, sinkron latar] --- W[App React<br>data di IndexedDB]
-  end
-  subgraph Laptop
-    B[App React yang sama<br>data di IndexedDB]
-  end
-  W <--> S[(Supabase)]
-  B <--> S
-  W & B --> E[Edge Function] --> G[Gemini]
-```
+</picture>
 
 | Bagian | Dibuat dengan |
 | --- | --- |
