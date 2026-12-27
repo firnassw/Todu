@@ -1,6 +1,6 @@
-# App Todu
+# Catatan teknis Todu
 
-Kode web untuk laptop dan HP. Fitur mengikuti `PRD Todu.md`, tampilan mengikuti `desain/GAYA-TODU.md`.
+Untuk yang membaca atau mengubah kodenya. Gambaran umumnya ada di [halaman depan repo](../README.md). Fitur mengikuti [`PRD Todu.md`](../PRD%20Todu.md), tampilan mengikuti [`desain/GAYA-TODU.md`](../desain/GAYA-TODU.md).
 
 | Perintah | Gunanya |
 | --- | --- |
@@ -42,7 +42,6 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 - `aturan/bacaJadwal.ts` membaca tabel dari web kampus tanpa AI: kolomnya boleh terpisah, digabung, atau tanpa judul. Kalau web kampus berganti bentuk, tambahkan contohnya di `tes/jadwal.test.ts` dulu, baru ubah pembacanya.
 - `data/jadwal.ts` membandingkan tabel baru dengan jadwal lama. Singkatan, pre-test, dan pengingat matkul lama tidak ikut berubah.
 - Perubahan satu minggu saja disimpan di tabel `pertemuan`, terpisah dari jadwal tetapnya.
-- Tombol "Lewati baris ini" menempati tempat "Baca dengan AI" di desain, sampai AI dibuat di tahap C.
 
 ## Tugas
 
@@ -55,14 +54,14 @@ Secret key dan kata sandi database tidak dipakai app, dan tidak boleh ditaruh di
 
 - `aturan/projek.ts` menghitung kapasitas tiap hari dan memberi tanggal untuk tiap langkah, dari besok sampai sehari sebelum deadline. Hanya langkah milik sendiri yang memakai kapasitas, dan kapasitasnya dipakai bersama oleh semua projek.
 - Yang disimpan hanya tanggal selesai tiap langkah. Poin yang terpakai per hari dihitung mundur dari tanggal itu, jadi langkah besar boleh memakai beberapa hari.
-- `aturan/template.ts` berisi langkah awal untuk aplikasi, makalah, survei, dan umum. Dipakai sampai AI dibuat di tahap C.
+- `aturan/template.ts` berisi langkah awal untuk aplikasi, makalah, survei, dan umum. Dipakai kalau AI gagal atau tidak dipilih.
 - `bagian/JalanBatu.tsx` menaruh langkah di batu pada gambar latar laptop. Kalau gambarnya diganti, letak batunya di berkas itu perlu disesuaikan.
 - Tanggal libur tidak dipakai untuk langkah projek. Minggu ujian juga dilewati, kecuali untuk projek yang deadline-nya jatuh di minggu itu.
 - Libur yang ditambah belakangan tidak menggeser langkah yang sudah bertanggal. Pengguna diberi tahu, lalu bisa menekan "Bagi ulang tanggal" di menu projek.
 
 ## Panduan awal dan Pengaturan
 
-- Panduan ada di `#/panduan/1` sampai `#/panduan/5`. Di laptop, akun yang masih kosong langsung dibawa ke sana, dan panduan yang belum selesai dilanjutkan. Di HP, panduan dibuka dari tombol "Mulai panduan" di Hari ini.
+- Panduan ada di `#/panduan/1` sampai `#/panduan/7`. Di laptop, akun yang masih kosong langsung dibawa ke sana, dan panduan yang belum selesai dilanjutkan. Di HP, panduan dibuka dari tombol "Mulai panduan" di Hari ini.
 - Langkah 6 mengisi API key Gemini, dan langkah 7 (izin notifikasi) hanya ada di HP. Daftarnya di `LANGKAH_PANDUAN`, `layar/Panduan.tsx`.
 - Tabel `pengaturan` berisi baris `utama` (suasana), `semester`, `spada`, dan `panduan`. Dipisah supaya perubahan di dua perangkat tidak saling menimpa.
 - Libur dan minggu ujian ada di tabel `libur`. Alasan sebuah tanggal tidak ada kelas dihitung di `hariTutup()` di `aturan/kelas.ts`.
