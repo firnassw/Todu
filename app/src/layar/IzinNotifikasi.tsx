@@ -52,6 +52,7 @@ export const KartuIzin = ({ k, cek }: { k: KeadaanHp; cek: () => void }) => (
 export function IzinNotifikasi({ uji, db, sekarang, kembali, pesan }: Props) {
   const { k, siap, cek, izinkan } = useIzin(db), nilai = uji && nilaiUji(uji, sekarang), sisa = nilai?.filter(n => n.keadaan === 'menunggu').length ?? 0;
   if (!k) return null;
+  const mulai = (teks: string) => <div className="aksi"><button type="button" className="tombol gelap" onClick={async () => { await mulaiUji(db, sekarang.getTime()); pesan({ teks: 'Uji 3 hari dimulai' }); }}>{teks}</button></div>;
 
   return (
     <main className="atur layar-notifikasi">
@@ -59,11 +60,11 @@ export function IzinNotifikasi({ uji, db, sekarang, kembali, pesan }: Props) {
       <KartuIzin k={k} cek={cek} />
       {siap && (
         <div className="kartu putih kartu-uji" data-todu-isi="Di atas putih">
-          {nilai ? <HasilUji nilai={nilai} uji={uji!} /> : (
+          {nilai ? <><HasilUji nilai={nilai} uji={uji!} />{nilai.some(n => n.keadaan === 'telat' || n.keadaan === 'hilang') && mulai('Ulangi uji')}</> : (
             <>
               <h2>Uji 3 hari</h2>
               <p>Todu mengirim notifikasi pukul {JAM_HARIAN.pagi}, {JAM_HARIAN.siang}, dan {JAM_HARIAN.malam}, lalu mencatat apakah muncul tepat waktu.</p>
-              <div className="aksi"><button type="button" className="tombol gelap" onClick={async () => { await mulaiUji(db, sekarang.getTime()); pesan({ teks: 'Uji 3 hari dimulai' }); }}>Mulai uji</button></div>
+              {mulai('Mulai uji')}
             </>
           )}
         </div>

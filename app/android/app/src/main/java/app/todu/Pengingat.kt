@@ -87,12 +87,23 @@ object Penjadwal {
         pasang(ctx, nanti)
     }
 
-    fun pasang(ctx: Context, p: Pengingat) {
+    /** Sinkron tidak terlihat pengguna, jadi boleh tertunda dan tidak perlu tampil sebagai alarm di HP. */
+    fun pasang(ctx: Context, p: Pengingat) = pasangAlarm(ctx, p.waktu, tunda(ctx, p, PendingIntent.FLAG_UPDATE_CURRENT)!!, weker = p.jenis != "sinkron")
+
+    /**
+     * weker: jenis yang dipakai jam weker, tanpa bunyi tambahan. Xiaomi mengumpulkan jenis lainnya saat layar mati dan tidak dicas,
+     * dan di HP pengguna pengingat 06.30 pernah telat 4 menit karena itu. Akibatnya HP bisa menampilkan ikon jam di bar atas.
+     */
+    internal fun pasangAlarm(ctx: Context, waktu: Long, kirim: PendingIntent, weker: Boolean) {
         val alarm = ctx.getSystemService(AlarmManager::class.java)
-        val kirim = tunda(ctx, p, PendingIntent.FLAG_UPDATE_CURRENT)!!
-        if (bolehTepat(ctx)) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, p.waktu, kirim)
-        else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, p.waktu, kirim)
+        if (!bolehTepat(ctx)) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, waktu, kirim)
+        else if (weker) alarm.setAlarmClock(AlarmManager.AlarmClockInfo(waktu, bukaApp(ctx)), kirim)
+        else alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, waktu, kirim)
     }
+
+    /** Dibuka kalau pengguna menekan jam alarm berikutnya di HP. Alamat datanya membedakannya dari tombol notifikasi dan widget. */
+    private fun bukaApp(ctx: Context): PendingIntent =
+        PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_MAIN).setData(Uri.fromParts("todu", "alarm", null)), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun bolehTepat(ctx: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 

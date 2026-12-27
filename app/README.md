@@ -140,6 +140,7 @@ App Android membungkus kode web yang sama dengan Capacitor. Alatnya ada di `C:\A
 - Efek buram kacanya dari Android 12 ke atas dan tidak didukung semua HP. Kalau tidak ada, atau sedang hemat baterai, kacanya jadi hampir pekat.
 - `src/debug/.../UjiWidget.kt` menggambar widget ke berkas untuk dibandingkan dengan desain. Tidak ikut di versi rilis.
 - Huruf di `res/font` adalah Inter (lisensi SIL OFL 1.1) yang dipotong ke huruf Latin.
+- **Pengingat dipasang dengan `setAlarmClock`**, jenis yang dipakai jam weker. HyperOS mengumpulkan alarm jenis lain saat layar mati dan HP tidak dicas, walaupun penghemat baterainya sudah dimatikan. Akibatnya HP bisa menampilkan ikon jam di bar atas. `src/debug/.../UjiAlarm.kt` membandingkan kedua jenisnya lewat kabel.
 - **Uji 3 hari** ada di Pengaturan, Notifikasi, Izin HP. Telat sampai 3 menit dihitung tepat waktu. Catatannya disimpan di baris `uji` di tabel `pengaturan`, jadi ikut tersinkron.
 - Layar khusus HP bisa dilihat di laptop dengan `?hp=1` di alamat, hanya di `npm run dev`.
 - APK-nya ditandatangani dengan kunci debug di `%USERPROFILE%\.android`. Kalau kunci itu hilang, app di HP harus dihapus dulu sebelum versi baru bisa dipasang.

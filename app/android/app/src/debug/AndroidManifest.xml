@@ -3,5 +3,6 @@
     <application>
         <!-- Izin DUMP hanya dimiliki shell adb, jadi app lain tidak bisa memanggilnya. -->
         <receiver android:name=".UjiWidget" android:exported="true" android:permission="android.permission.DUMP" />
+        <receiver android:name=".UjiAlarm" android:exported="true" android:permission="android.permission.DUMP" />
     </application>
 </manifest>
