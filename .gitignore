@@ -6,3 +6,10 @@ desain/layar-malam/
 # Catatan Claude Code yang hanya berlaku di laptop ini.
 .claude/*.lock
 .claude/settings.local.json
+
+# Hanya di laptop: karya orang lain yang dipakai sebagai referensi, berkas desain yang memuatnya, dan brief yang berisi jadwal pribadi.
+/desain/aset-referensi/
+/desain/pratinjau-referensi.png
+/desain/referensi-logo.png
+/desain/todu-desain.figcraft
+/BRIEF-DESAIN-TODU.md
