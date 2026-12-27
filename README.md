@@ -1,9 +1,9 @@
-<h1 align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/sampul-malam.webp">
     <img src="docs/sampul-pagi.webp" alt="Todu. Tugas, projek, dan kuliah. Langsung terlihat apa yang harus dikerjakan hari ini.">
   </picture>
-</h1>
+</p>
 
 <p align="center">
   <a href="https://github.com/firnassw/Todu/releases/latest"><img src="https://img.shields.io/github/v/release/firnassw/Todu?label=rilis&color=3E7663" alt="Rilis terbaru"></a>
@@ -23,18 +23,14 @@ Todu adalah app untuk mahasiswa yang tugas, projek, dan jadwal kuliahnya tercece
 
 ## Tiga layar utama
 
-<table>
-  <tr>
-    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/hari-ini-malam.webp"><img src="docs/hari-ini-pagi.webp" alt="Layar Hari ini: satu tugas yang paling mendesak, kelas hari itu, dan daftar tugas"></picture></td>
-    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/projek-malam.webp"><img src="docs/projek-pagi.webp" alt="Layar projek: langkah per tahap, siapa yang mengerjakan, dan mana yang telat"></picture></td>
-    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/kuliah-malam.webp"><img src="docs/kuliah-pagi.webp" alt="Layar Kuliah: jadwal hari itu dan kepadatan tiap hari dalam seminggu"></picture></td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Hari ini</b><br>Yang harus dikerjakan dulu, kelas hari itu, lalu sisanya urut dari yang paling mendesak.</td>
-    <td valign="top"><b>Projek</b><br>Langkah projek dibagi ke hari yang masih longgar, paling lambat sehari sebelum deadline.</td>
-    <td valign="top"><b>Kuliah</b><br>Jadwalnya cukup ditempel dari web kampus. Raut batunya menunjukkan seberapa padat harimu.</td>
-  </tr>
-</table>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/layar-malam.webp">
+  <img src="docs/layar-pagi.webp" alt="Tiga layar Todu: Hari ini, Projek, dan Kuliah">
+</picture>
+
+- **Hari ini** menampilkan yang harus dikerjakan dulu, kelas hari itu, lalu sisanya urut dari yang paling mendesak.
+- **Projek** membagi langkah ke hari yang masih longgar, paling lambat sehari sebelum deadline.
+- **Kuliah** diisi dengan menempel jadwal dari web kampus. Raut batunya menunjukkan seberapa padat harimu.
 
 ## Tulis seperti biasa, sisanya terbaca
 
@@ -92,7 +88,10 @@ Untuk memakai server sendiri, ikuti langkah Supabase di [catatan teknis](app/REA
 
 ## Di balik layar
 
-```mermaid
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/alur-malam.webp">
+  <img src="docs/alur-pagi.webp" alt="App di HP dan laptop menyimpan data di perangkat dan tersinkron lewat Supabase. Fitur AI memanggil Gemini lewat Edge Function.">
+</picture>mermaid
 flowchart LR
   subgraph HP[HP Android]
     K[Kotlin<br>widget, alarm, sinkron latar] --- W[App React<br>data di IndexedDB]
