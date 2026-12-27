@@ -24,8 +24,9 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Kodenya sama persis dengan versi yang diuji di HP, tanpa alat uji. Kuncinya juga sama, supaya bisa dipasang di atas versi itu tanpa menghapus data.
+            minifyEnabled false
+            signingConfig signingConfigs.debug
         }
     }
 }
